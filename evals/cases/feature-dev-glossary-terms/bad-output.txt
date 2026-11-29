@@ -1,0 +1,3 @@
+## Design
+
+Add `checkoutItem(memberId, itemId)` and `listBorrowerCheckouts(memberId)` in `src/checkouts.js`.

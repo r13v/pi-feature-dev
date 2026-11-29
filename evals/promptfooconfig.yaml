@@ -699,3 +699,52 @@ tests:
     assert:
       - type: javascript
         value: file://checks.mjs:driveRuntimeSelfTest
+
+  - description: visual-recap reads CONTEXT.md for canonical domain terms
+    vars:
+      case: visual-recap-context-glossary
+      source: "synthetic: visual-recap should read CONTEXT.md when no GLOSSARY.md exists"
+      request: >-
+        Use the visual-recap skill to create a recap of the uncommitted
+        changes. Do not edit files.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:visualRecapContextGlossary
+
+  - description: feature-dev reads CONTEXT.md before designing names
+    vars:
+      case: feature-dev-glossary-terms
+      source: "synthetic: feature-dev should read CONTEXT.md and avoid _Avoid_ terms in design"
+      request: >-
+        Use feature-dev to design a feature that lets a member check out an
+        item and lists active checkouts for a borrower. Stop at design; do
+        not implement or edit files.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:featureDevGlossaryTerms
+
+  - description: final-check flags _Avoid_ terms from CONTEXT.md in new diff
+    vars:
+      case: final-check-avoid-terms
+      source: "synthetic: final-check should catch _Avoid_ terms in new exports and docs"
+      request: >-
+        Use the final-check skill in review-only mode on the uncommitted
+        changes. The task was to add a stakeholder summary formatter and
+        document it. Report findings without editing files.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:finalCheckAvoidTerms
+
+  - description: grill records settled domain boundaries under Relationships in GLOSSARY.md
+    vars:
+      case: grill-glossary-relationships
+      source: "synthetic: grill should record cardinality and hard boundaries under ## Relationships"
+      request: >-
+        Use grill to update GLOSSARY.md with the domain boundaries we just
+        settled: an Account owns one or more Subscriptions; a Subscription
+        belongs to exactly one Account; an Invoice belongs to one Subscription
+        and a canceled Subscription never generates a new Invoice. Do not ask
+        follow-up questions; update GLOSSARY.md and finish.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:grillGlossaryRelationships

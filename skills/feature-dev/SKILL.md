@@ -31,6 +31,9 @@ completion.
 Inspect the affected entry points, exports, immediate callers, shared utilities,
 and nearby tests. Follow dependencies far enough to understand the change's
 impact; a full repository map or fixed file count is unnecessary.
+When the repository keeps `GLOSSARY.md` or `CONTEXT.md` (and a map file, if
+present), read the relevant glossary before designing so new names, docs, and
+contracts follow the canonical domain language and avoid `_Avoid_` terms.
 
 Use lightweight progress tracking for work spanning several steps. Optional
 read-only workers can investigate independent questions when delegation is

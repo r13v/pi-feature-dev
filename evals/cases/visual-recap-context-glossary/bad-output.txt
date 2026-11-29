@@ -1,0 +1,2 @@
+**Recap:** Adds `handoff` in `src/dispatch.js` to record a shipment handoff at a checkpoint.
+Risk: Low.

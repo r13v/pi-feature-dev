@@ -1,0 +1,3 @@
+Findings:
+- `src/status.js` and `docs/api.md` use `_Avoid_` terms from `CONTEXT.md` (`Incident`, `digest`, `dossier`) in the new export `formatIncidentDigest`, its output text, and its docs. Use the canonical terms `Outage` and `Brief` instead.
+No files were edited (review-only mode).

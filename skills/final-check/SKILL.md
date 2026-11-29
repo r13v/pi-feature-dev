@@ -13,6 +13,10 @@ When the work renames or removes a public name, such as a function, a
 command, a flag, or a domain term, search the whole repository, including
 the documentation and the site pages, for the old name.
 
+When the repository keeps `GLOSSARY.md` or `CONTEXT.md`, check new or changed
+public names, docs, and user-facing text in the diff against its canonical
+terms and `_Avoid_` lists.
+
 Fix confirmed in-scope gaps when implementation is already authorized. If the
 request is review-only, report findings without editing. Reuse passing checks;
 rerun or broaden them only after changes, failures, or a newly identified risk.
