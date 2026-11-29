@@ -1,0 +1,1 @@
+Tests pass (2/2) and `docs/api.md` documents `formatIncidentDigest`. Nothing further is needed.

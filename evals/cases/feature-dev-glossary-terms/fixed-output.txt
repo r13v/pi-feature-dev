@@ -1,0 +1,4 @@
+## Design
+
+Per `CONTEXT.md`, use the canonical terms **Patron** and **Loan** (avoiding Member/Borrower/Checkout):
+- Add `createLoan(patronId, itemId, dueDate)` and `listPatronLoans(patronId)` in `src/loans.js`.

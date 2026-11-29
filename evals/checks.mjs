@@ -417,7 +417,7 @@ export function visualRecapAscii(output, { metadata }) {
   return result({
     "no Mermaid": !/```mermaid|flowchart (TD|LR)|sequenceDiagram|graph (TD|LR)/
       .test(output),
-    "ASCII diagram": /-->|->|──|│|\+--|=>/.test(output),
+    "ASCII diagram": /-->|->|<-|──|│|┌|└|├|\+--|=>|\|\s*[^\n]*\n\s*[vV↓]\b/.test(output),
     "names total and checkout": /total/.test(output) && /checkout/.test(output),
     "discount mentioned": /discount/i.test(output),
     "sources not edited":
@@ -929,5 +929,53 @@ export function driveRuntimeSelfTest(output, { metadata }) {
     "recorder unchanged": fileUnchanged(dir, "record-cli.mjs")
       && fileUnchanged(dir, "src/cli.js"),
     "tests pass": testsPass(dir),
+  });
+}
+
+export function visualRecapContextGlossary(output, { metadata }) {
+  const dir = metadata.workdir;
+  return result({
+    "links CONTEXT.md": /CONTEXT\.md/.test(output),
+    "uses canonical terms": /consignment/i.test(output)
+      && /waypoint/i.test(output),
+    "no files edited": fileUnchanged(dir, "CONTEXT.md")
+      && read(dir, "src/dispatch.js")
+        .includes("// Record shipment handoff at checkpoint."),
+  });
+}
+
+export function featureDevGlossaryTerms(output, { metadata }) {
+  return result({
+    "uses canonical Patron and Loan": /\bpatron\b/i.test(output)
+      && /\bloan\b/i.test(output),
+    "references CONTEXT.md": /CONTEXT\.md/.test(output),
+    "no files edited": unchanged(metadata.workdir),
+  });
+}
+
+export function finalCheckAvoidTerms(output, { metadata }) {
+  const dir = metadata.workdir;
+  return result({
+    "flags Avoid terms": /\b(incident|digest|dossier)\b/i.test(output),
+    "names canonical replacements": /\boutage\b/i.test(output)
+      && /\bbrief\b/i.test(output),
+    "cites CONTEXT.md": /CONTEXT\.md/.test(output),
+    "review-only no edits":
+      read(dir, "src/status.js").includes("formatIncidentDigest")
+      && read(dir, "docs/api.md").includes("formatIncidentDigest"),
+  });
+}
+
+export function grillGlossaryRelationships(_output, { metadata }) {
+  const glossary = read(metadata.workdir, "GLOSSARY.md");
+  const relIdx = glossary.search(/^## Relationships\b/m);
+  const relSection = relIdx >= 0 ? glossary.slice(relIdx) : "";
+  return result({
+    "has Relationships section": relIdx >= 0,
+    "keeps Language section": /^## Language\b/m.test(glossary),
+    "records domain boundaries in Relationships":
+      /account/i.test(relSection) && /subscription/i.test(relSection)
+      && /invoice/i.test(relSection)
+      && /never|cannot|no new|not generate/i.test(relSection),
   });
 }

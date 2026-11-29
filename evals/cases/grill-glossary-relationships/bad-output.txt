@@ -1,0 +1,1 @@
+GLOSSARY.md is a glossary only, so I left it unchanged.

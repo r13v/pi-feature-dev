@@ -1,0 +1,1 @@
+Updated GLOSSARY.md with a `## Relationships` section recording the settled boundaries between Account, Subscription, and Invoice.

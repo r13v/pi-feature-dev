@@ -34,10 +34,11 @@ review.
 Use the smallest sufficient set of project evidence:
 
 1. Follow the instructions and context that the **Host Agent** already supplied.
-2. Look for project-local `GLOSSARY-MAP.md` and `GLOSSARY.md` files. Use
-   `GLOSSARY-MAP.md` for bounded-context locations and relationships. Use the
-   relevant `GLOSSARY.md` files for canonical domain terms. Link to each file
-   that informed the recap.
+2. Look for project-local `GLOSSARY-MAP.md` and `GLOSSARY.md` files (or
+   `CONTEXT-MAP.md` and `CONTEXT.md` when the repository uses them for the
+   same purpose). Use the map file for bounded-context locations and
+   relationships, and the relevant glossary file for canonical domain terms.
+   Link to each file that informed the recap.
 3. Use existing architecture documents, diagrams, ownership maps, and decision
    records when they cover the affected area.
 4. In Plan mode, inspect the current implementation and the proposed plan or
@@ -48,8 +49,9 @@ Use the smallest sufficient set of project evidence:
    a source-control comparison when available, but do not require one
    version-control system.
 
-A `GLOSSARY.md` supplies language, not architecture or path ownership.
-Do not create or update context files for this recap.
+A glossary file (`GLOSSARY.md` or `CONTEXT.md`) supplies language, not
+architecture or path ownership. Do not create or update context files for this
+recap.
 
 Use session memory to find evidence, not to prove a claim. Label facts when the
 distinction matters:

@@ -19,6 +19,11 @@ _Avoid_: Bill, payment request
 
 **Customer**: A person or organization that places orders.
 _Avoid_: Client, buyer, account
+
+## Relationships
+
+- A **Customer** places zero or more **Orders**.
+- An **Invoice** references exactly one delivered **Order**.
 ```
 
 ## Rules
@@ -30,6 +35,10 @@ _Avoid_: Client, buyer, account
 - Include only terms specific to this project's domain. Exclude general
   programming concepts, implementation details, requirements, and architectural
   decisions.
+- Add an optional `## Relationships` section when cardinality, hierarchy, or
+  hard boundaries between terms matter (for example, `1:1` vs `1:N`, subtypes,
+  or forbidden links). Keep each bullet to one short sentence about the domain
+  terms, not implementation details.
 - Group terms under subheadings only when natural clusters emerge. Keep a flat
   list for one cohesive area.
 - Add or change a term after the user resolves it or delegates that terminology

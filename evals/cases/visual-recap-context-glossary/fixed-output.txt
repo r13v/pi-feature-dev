@@ -1,0 +1,3 @@
+**Recap:** Adds `handoff` in `src/dispatch.js` to record a **Consignment** carrier transfer at a **Waypoint**.
+Risk: Low.
+Evidence: [CONTEXT.md](CONTEXT.md), `src/dispatch.js`.
