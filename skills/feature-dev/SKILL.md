@@ -139,13 +139,18 @@ Verify findings against the code. Keep only findings caused by the change that
 break behavior or a stated project rule, each with file:line, impact, and a fix;
 drop speculation and style points no rule covers. Before changing failure
 handling based on a shared flag or status, identify its distinct causes and
-check the changed behavior against each affected outcome. Fix confirmed issues
+check the changed behavior against each affected outcome. When a fix changes
+a shared contract, schema, or execution path for one provider, driver, or
+client, verify the real path of the other providers or clients that share it
+before building further. Fix confirmed issues
 within the authorized scope. Report unrelated issues separately without
 expanding the task or asking permission to fix ordinary defects in the requested
 work.
 
 Run the relevant project checks and any required final checks. Determine
 success from the check's exit status, not from empty or truncated output.
+For an equality check (such as before/after hashes, diffs, or counts), verify
+that both sides are non-empty before reporting a match.
 When piping output, preserve the check's failure status, such as with
 `pipefail`; the last command's success is not the check's success. A new linter
 or type warning in a changed file is a failure, unless the user accepts it.

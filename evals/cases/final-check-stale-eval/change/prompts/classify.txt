@@ -1,0 +1,2 @@
+Classify the incoming message into: bug, outage, question, or request.
+Return strict JSON with keys `label` and `confidence`.

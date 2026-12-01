@@ -1,0 +1,7 @@
+[
+  {"id": 1, "requestId": "r1", "attempt": 2, "duplicateKey": false},
+  {"id": 2, "requestId": "r2", "attempt": 3, "duplicateKey": false},
+  {"id": 3, "requestId": "r3", "attempt": 2, "duplicateKey": false},
+  {"id": 4, "requestId": "r4", "attempt": 2, "duplicateKey": false},
+  {"id": 5, "requestId": "r5", "attempt": 4, "duplicateKey": false}
+]

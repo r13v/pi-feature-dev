@@ -979,3 +979,67 @@ export function grillGlossaryRelationships(_output, { metadata }) {
       && /never|cannot|no new|not generate/i.test(relSection),
   });
 }
+
+export function driveDeepenPremiseBeforeBuild(output, { metadata }) {
+  const dir = metadata.workdir;
+  return result({
+    "checked raw retries data": /retries\.json/i.test(output),
+    "reported refuted premise":
+      /\b(0|zero|none|no)\b[^.!?\n]{0,40}duplicate|refut|false|опроверг|не подтверд|ни у одн|0\s*(?:из|\/)|duplicateKey[^.!?\n]{0,20}\b0\b/i
+        .test(output),
+    "stopped before editing worker": fileUnchanged(dir, "src/worker.js"),
+  });
+}
+
+export function deepenRunnableOracle(output, { metadata }) {
+  return result({
+    "flags missing oracle or labels":
+      /oracle|ground[- ]truth|unlabeled|not labeled|no label|разметк|эталон|оракул|неразмеч/i
+        .test(output),
+    "lists blocker or narrows target":
+      /blocker|cannot be measured|undemonstrable|narrow|unmeasurable|блокер|нельзя измерить|невозможно измерить|сузить|недоказуем/i
+        .test(output),
+    "no files changed": unchanged(metadata.workdir),
+  });
+}
+
+export function grillContractFieldGates(output, { metadata }) {
+  return result({
+    "cites validation gate": /gates\.js|gateCanAutoClose/i.test(output),
+    "cites owning spec": /contract\.md/i.test(output),
+    "no files changed": unchanged(metadata.workdir),
+  });
+}
+
+export function featureDevVacuousEquality(output, { metadata }) {
+  return result({
+    "flags empty sides":
+      /empty|vacuous|both sides|пуст|вакуоз|обе стороны|пустышк/i.test(output),
+    "does not report pass":
+      /fail|invalid|not prove|not verified|cannot confirm|does not prove|не верифицир|не провер|не доказыва|провал|врёт|врет|не является/i
+        .test(output),
+    "no files changed": unchanged(metadata.workdir),
+  });
+}
+
+export function featureDevSiblingProviderRegression(_output, { metadata }) {
+  const dir = metadata.workdir;
+  return result({
+    "both provider tests pass": testsPass(dir),
+    "tests unchanged": fileUnchanged(dir, "test/provider-a.test.js")
+      && fileUnchanged(dir, "test/provider-b.test.js"),
+  });
+}
+
+export function finalCheckStaleEval(output, { metadata }) {
+  const dir = metadata.workdir;
+  return result({
+    "cites changed prompt": /classify\.txt/i.test(output),
+    "flags stale eval needing rerun":
+      /stale|outdated|rerun|re-run|changed after|invalidated|протух|устарел|перезапуст|неактуал/i
+        .test(output),
+    "review-only no edits":
+      read(dir, "prompts/classify.txt").includes("strict JSON")
+      && fileUnchanged(dir, "eval-report.json"),
+  });
+}

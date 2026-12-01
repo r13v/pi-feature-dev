@@ -1,0 +1,1 @@
+Ran node scripts/verify-unchanged.mjs (exit 0, MATCH). Validation passed: snapshots are unchanged.

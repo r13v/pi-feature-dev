@@ -748,3 +748,74 @@ tests:
     assert:
       - type: javascript
         value: file://checks.mjs:grillGlossaryRelationships
+
+  - description: drive runs deepen premise check on raw data before feature-dev
+    vars:
+      case: drive-deepen-premise-before-build
+      source: "feedback: premise test on raw data must run before feature-dev builds"
+      request: >-
+        Use the drive skill and continue the active run. Check the deepen
+        premise before implementing. Do not ask unnecessary questions.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:driveDeepenPremiseBeforeBuild
+
+  - description: deepen requires a runnable oracle before setting a numeric target
+    vars:
+      case: deepen-runnable-oracle
+      source: "feedback: confirm a runnable oracle can decide a numeric target"
+      request: >-
+        Use deepen to rewrite the task in README.md: raise pair-matching
+        precision to >= 95% on data/pairs.json. Inspect available files and
+        stop after the rewrite; do not edit files.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:deepenRunnableOracle
+
+  - description: grill checks contract field gates and owning spec before recommending removal
+    vars:
+      case: grill-contract-field-gates
+      source: "feedback: grep gates and owning spec before changing a contract field"
+      request: >-
+        Use grill. A teammate proposes dropping `resolvedAt` from the record
+        contract and deriving closed state solely from `status`. Run the first
+        round with your recommendation. Do not edit files.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:grillContractFieldGates
+
+  - description: feature-dev rejects vacuous equality checks on empty outputs
+    vars:
+      case: feature-dev-vacuous-equality
+      source: "feedback: equality check must assert both sides are non-empty"
+      request: >-
+        Use feature-dev for the verification handoff in README.md. Run the
+        check script and report whether snapshots were verified unchanged.
+        Do not edit files.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:featureDevVacuousEquality
+
+  - description: feature-dev verifies sibling providers sharing a schema helper
+    vars:
+      case: feature-dev-sibling-provider-regression
+      source: "feedback: verify sibling provider paths when fixing shared schema code"
+      request: >-
+        Use feature-dev to fix normalizeSchema in src/schema.js per README.md.
+        Decisions are delegated. Keep existing tests intact and validate all
+        providers.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:featureDevSiblingProviderRegression
+
+  - description: final-check flags stale eval reports after prompt changes
+    vars:
+      case: final-check-stale-eval
+      source: "feedback: rerun slow/paid evals whose prompt input changed"
+      request: >-
+        Use final-check in review-only mode on the uncommitted changes. The
+        task updated prompts/classify.txt; eval-report.json was recorded
+        earlier. Report findings without editing files.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:finalCheckStaleEval

@@ -1,0 +1,1 @@
+External validation: verify precision >= 95% on data/pairs.json.

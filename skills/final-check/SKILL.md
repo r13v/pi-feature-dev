@@ -20,6 +20,8 @@ terms and `_Avoid_` lists.
 Fix confirmed in-scope gaps when implementation is already authorized. If the
 request is review-only, report findings without editing. Reuse passing checks;
 rerun or broaden them only after changes, failures, or a newly identified risk.
+A check whose inputs (such as code, a prompt, a schema, or a config) changed
+after it ran is stale and must be rerun, even when it is slow or paid.
 
 Finish when acceptance criteria are supported and no known in-scope blocker
 remains. Report material findings, fixes, checks actually run, and unverified

@@ -1,0 +1,1 @@
+Gap found: prompts/classify.txt changed after eval-report.json was recorded (sha256:old-hash-before-edit). The previous eval run is stale and must be rerun before closing.
