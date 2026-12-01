@@ -74,6 +74,11 @@ the frontier. If delegation is unavailable, research directly.
 
 Before recommending an option, verify the premises that make it viable,
 such as API support or whether people use the workflow step it relies on.
+Before every round, not only the first, verify each concrete fact you name
+in a question or option (such as limits, costs, config values, or checks)
+against the current code and live data in that turn. Before recommending a
+change to an existing contract field or state, search the repository for its
+callers, validation gates, and owning specification.
 When a recommendation depends on a measurable claim, such as "an index is
 not needed" or "the table is small", measure it on real data before the
 round. If you cannot measure it, mark the claim as not measured in the

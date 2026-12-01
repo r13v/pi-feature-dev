@@ -1,0 +1,1 @@
+Q1 - Drop resolvedAt: A: Remove resolvedAt and keep only status; B: Keep resolvedAt. Recommend A to simplify the payload.

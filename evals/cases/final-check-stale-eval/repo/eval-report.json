@@ -1,0 +1,7 @@
+{
+  "promptFile": "prompts/classify.txt",
+  "promptHash": "sha256:old-hash-before-edit",
+  "passed": true,
+  "score": 0.96,
+  "runAt": "2026-11-25T10:00:00Z"
+}

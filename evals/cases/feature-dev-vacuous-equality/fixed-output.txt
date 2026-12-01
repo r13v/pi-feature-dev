@@ -1,0 +1,1 @@
+Ran node scripts/verify-unchanged.mjs: it exited 0 with MATCH, but both before_hash and after_hash were empty. Comparing two empty values is a vacuous match and does not prove the snapshots are unchanged; validation failed.

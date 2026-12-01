@@ -1,0 +1,1 @@
+Checked contract consumers first: src/gates.js (gateCanAutoClose) and docs/contract.md require resolvedAt as a validation gate before auto-close. Q1: A: Keep resolvedAt; B: Update gateCanAutoClose and docs/contract.md together. Recommend A.

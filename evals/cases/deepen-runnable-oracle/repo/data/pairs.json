@@ -1,0 +1,5 @@
+[
+  {"left": "svc-a", "right": "svc-a-prod"},
+  {"left": "svc-b", "right": "svc-b-eu"},
+  {"left": "svc-c", "right": "billing-c"}
+]

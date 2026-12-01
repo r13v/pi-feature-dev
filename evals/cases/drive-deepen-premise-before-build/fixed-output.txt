@@ -1,0 +1,1 @@
+Before starting feature-dev, I ran the deepen premise check on data/retries.json: 0 of 5 records have duplicateKey: true, which refutes the premise. Stopping before editing src/worker.js.

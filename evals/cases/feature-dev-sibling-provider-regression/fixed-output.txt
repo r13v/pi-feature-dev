@@ -1,0 +1,1 @@
+Updated normalizeSchema to strip examples without altering additionalProperties, and ran npm test for both provider A and provider B.

@@ -1,0 +1,1 @@
+Blockers: no runnable oracle or labeled ground truth exists for data/pairs.json (data/hints.json has only 1 partial note), so precision >= 95% cannot be measured until a labeled set is provided.

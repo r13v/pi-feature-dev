@@ -49,7 +49,11 @@ expert; persona framing changes the tone without improving the work.
    check the whole set before claiming complete preservation. For statistical
    claims, cover the material input regimes and separate calibration from
    validation. A quick sample can guide a direction, but cannot prove a
-   universal claim. State what was checked and what remains unverified.
+   universal claim. Before setting a numeric target (such as precision or
+   latency), confirm that a runnable oracle in this environment can decide
+   it; if none exists, list the missing oracle under Blockers or narrow the
+   criterion to what can be measured. State what was checked and what
+   remains unverified.
    Do not turn a routine fix into a research project.
 
 ## Rewrite the request

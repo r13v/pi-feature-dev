@@ -262,12 +262,19 @@ points of each stage stay in effect. A drive request does not approve them.
    with the new goal. Run elevate again only when the user asks. If
    the user accepted every recommendation and feature-dev needs a design
    choice, explore first, and then ask for the final confirmation of grill
-   and the design choice in one message.
+   and the design choice in one message. If one group of decisions is settled
+   and another waits on research that decides its rules, you may start
+   feature-dev on the settled group only when the two groups share no
+   contract, schema, or persisted state; record the split in the progress
+   file. Otherwise settle grill before starting feature-dev.
 3. **Deepen.** A drive request counts as a request to proceed. Continue with
    the rewritten request without a separate stop. Stop if deepen lists
-   blockers. Add each target and external validation from deepen to the
-   acceptance criteria. If deepen proposes a different deliverable, stop and
-   offer to run elevate with it. If the user accepts, write the new
+   blockers. If deepen specifies a check on raw data that tests the premise
+   of a mechanism, run that check before feature-dev builds the mechanism,
+   not at final-check; if the data refutes the premise, stop and report it
+   to the user. Add each remaining target and external validation from deepen
+   to the acceptance criteria. If deepen proposes a different deliverable,
+   stop and offer to run elevate with it. If the user accepts, write the new
    deliverable to the progress file. Set the elevate, grill, and deepen
    entries to `reopened: <reason>`, which does not count as a result. Keep the
    start commit. Then run elevate, and run grill again for the decisions that
@@ -298,7 +305,9 @@ points of each stage stay in effect. A drive request does not approve them.
 5. **Final-check.** Compare the result with the original request, the Grill
    Result, and the acceptance criteria. Report each deepen target as met, not
    met, or not measured. Fix the confirmed gaps in scope, and run the
-   affected checks again. Set final-check to `done (<runner>)`.
+   affected checks again, including slow or paid checks whose inputs
+   (such as a prompt, schema, config, or fixture) changed; a run recorded
+   before the edit does not count. Set final-check to `done (<runner>)`.
 6. **Deslop.** A drive request approves cleanup of the changes of this task
    only. Give deslop that scope explicitly: the hunks in `git diff
    <start_commit>` and the untracked files that are not ignored, including

@@ -1,0 +1,7 @@
+{
+  "name": "provider-schema",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
