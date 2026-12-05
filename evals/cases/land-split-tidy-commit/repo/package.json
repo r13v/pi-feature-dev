@@ -1,0 +1,7 @@
+{
+  "name": "pricing-fixture",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

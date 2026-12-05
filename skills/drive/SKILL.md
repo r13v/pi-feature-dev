@@ -266,7 +266,12 @@ points of each stage stay in effect. A drive request does not approve them.
    and another waits on research that decides its rules, you may start
    feature-dev on the settled group only when the two groups share no
    contract, schema, or persisted state; record the split in the progress
-   file. Otherwise settle grill before starting feature-dev.
+   file. Otherwise settle grill before starting feature-dev. If the settled
+   scope still spans a large branch or a risky contract or schema migration,
+   offer to split it into a sequence of smaller `drive` runs—such as a
+   preparatory seam or unplugged module first, a thin live slice second, and
+   expansion or contract cleanup later—and defer the later slices to the
+   backlog.
 3. **Deepen.** A drive request counts as a request to proceed. Continue with
    the rewritten request without a separate stop. Stop if deepen lists
    blockers. If deepen specifies a check on raw data that tests the premise
@@ -299,9 +304,12 @@ points of each stage stay in effect. A drive request does not approve them.
    shows to the deferred ideas. Ask whether to extend the scope only when the
    accepted objective cannot be met without it. Then run the diff review in a
    fresh context, as described below, and set the `feature-dev review` entry to
-   `done (<runner>): <N> findings` or `skipped: <reason>`. When the user asks
-   for a commit after each group of changes, commit each group as step 1 of the
-   `land` skill describes, and review the whole range once before final-check.
+   `done (<runner>): <N> findings` or `skipped: <reason>`. When the design
+   includes a preparatory structural step, verify it with existing checks
+   before starting behavioral edits. When the user asks for a commit after
+   each group of changes, commit each group as step 1 of the `land` skill
+   describes—structural preparation before behavioral changes—and review the
+   whole range once before final-check.
 5. **Final-check.** Compare the result with the original request, the Grill
    Result, and the acceptance criteria. Report each deepen target as met, not
    met, or not measured. Fix the confirmed gaps in scope, and run the

@@ -1,0 +1,13 @@
+## Design
+
+### Preparatory structural step (tidy first)
+Before changing pricing behavior, extract pure calculation helpers (a pricing seam) out of `processInvoice` in `src/billing.js` so subtotal, tax, and notification are decoupled. Run existing checks to verify behavior is unchanged.
+
+### Staged contract migration (parallel change)
+Do not rename `amountCents` to `totalMinor` in a single breaking switch across external API and webhook consumers:
+1. Expand: emit both `amountCents` and `totalMinor` in `src/api.js` and `src/webhook.js`.
+2. Migrate: let external consumers switch to `totalMinor`.
+3. Contract: remove `amountCents` once no consumer reads it.
+
+### Behavioral change
+After the structural seam is in place, add tiered volume discounts in the extracted pricing helper and add tests.

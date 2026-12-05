@@ -62,6 +62,13 @@ organized batch; assume and state the rest.
 Describe the intended implementation and validation briefly before editing; for
 multi-file changes, name the files to change and the build order.
 
+When coupling around the edit makes the change hard or risky, plan a
+preparatory structural step first—such as extracting a seam, moving code that
+changes together into one place, or renaming—before changing behavior. For
+large features or risky contract or schema migrations, consider staged
+delivery: landing new code unplugged behind a seam, or using parallel change
+(expand, migrate, contract) instead of a single switch.
+
 When the change adds or changes a lifecycle, a protocol, or concurrent access
 to shared state, list its states and the invariants that must hold, in the
 user's words. For each invariant, find the shortest sequence of events that
@@ -109,6 +116,11 @@ worker, supply the request, relevant files, decisions, constraints, acceptance
 criteria, validation commands, and authority boundaries. Also supply the
 options that the user rejected, with the reason: a worker that sees only the
 chosen option can bring a rejected one back.
+
+When the design includes a preparatory structural step, complete it before
+changing behavior and run existing checks to confirm that behavior did not
+change. Keep structural cleanup separate from behavioral edits so each change
+is easy to review and revert.
 
 An edit by a script or a search-and-replace can match nothing, or match more
 than you intended, and report no error. Before the edit, write down the

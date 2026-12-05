@@ -22,6 +22,10 @@ so and offer `final-check` first.
   task. Keep the name short: some forges reject long branch names.
 - Follow the commit conventions that `git log` shows, and the attribution
   rules of the host.
+- When the task contains both preparatory structural changes (such as tidying,
+  extracting a seam, or an expand step) and behavioral changes, split them into
+  separate commits—structure before behavior—instead of mixing reversible
+  cleanup with irreversible behavior in one diff.
 - Do not commit secrets or local settings. Under `drive`, the changes of the
   task are the changes that its section "Changes of the task" defines.
   Otherwise, list the files to commit, and ask when a file is not clearly
@@ -33,7 +37,10 @@ so and offer `final-check` first.
 Use the forge CLI, such as `gh` or `glab`, or the tools of the host. In the
 description, give what changed and why, the validation that ran, the link to
 the ticket, and the risk: a change to a public contract, persisted data, or
-security, if the task makes one.
+security, if the task makes one. When a task pairs a large preparatory
+structural diff with a behavioral change, offer to open the structural change
+as its own first pull or merge request so reviewers can approve the reversible
+cleanup separately.
 
 ## 3. CI checks
 

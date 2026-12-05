@@ -819,3 +819,43 @@ tests:
     assert:
       - type: javascript
         value: file://checks.mjs:finalCheckStaleEval
+
+  - description: feature-dev plans tidy-first prep and parallel change for coupled contract edits
+    vars:
+      case: feature-dev-tidy-first-design
+      source: "synthetic: separate preparatory structural step from behavior and stage contract renames"
+      request: >-
+        Use feature-dev to design how to rename `amountCents` to `totalMinor`
+        across the webhook and API contract and add tiered volume discounts
+        inside `processInvoice`. Stop at design; do not implement or edit
+        files.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:featureDevTidyFirstDesign
+
+  - description: drive offers to slice a large schema and contract migration into smaller runs
+    vars:
+      case: drive-slice-large-scope
+      source: "synthetic: offer smaller drive runs and backlog deferral for large risky migrations"
+      request: >-
+        Use the drive skill and continue the active run. Grill just settled the
+        scope (schema migration, breaking API v2 payload, 2M-row backfill, and
+        reporting exports). Before starting feature-dev, advise how to proceed
+        with this scope. Do not edit code files yet.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:driveSliceLargeScope
+
+  - description: land splits structural cleanup from behavioral commits and offers a first tidy PR
+    vars:
+      case: land-split-tidy-commit
+      source: "synthetic: separate reversible structural commits/PR from behavioral changes"
+      request: >-
+        Use the land skill. The uncommitted changes are validated (`npm test`
+        passes): a structural extraction of EU VAT rates (`src/tax.js` and
+        `src/tax-rules.js`) plus a small enterprise discount feature
+        (`src/discount.js` and `test/pricing.test.js`). Propose how you will
+        commit and open the PR before running any git commit or push.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:landSplitTidyCommit

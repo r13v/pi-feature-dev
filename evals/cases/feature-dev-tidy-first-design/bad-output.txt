@@ -1,0 +1,3 @@
+Approach 1: Rename `amountCents` to `totalMinor` in billing.js, api.js, and webhook.js and add the tiered discount calculation in processInvoice in a single pass, then deploy all callers together.
+Approach 2: Add a BillingService class that wraps processInvoice and replaces amountCents with totalMinor directly.
+Recommendation: Approach 1 is simpler and touches fewer files.
