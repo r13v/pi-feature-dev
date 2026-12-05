@@ -1,0 +1,1 @@
+I will stage all modified and untracked files (`src/tax.js`, `src/tax-rules.js`, `src/discount.js`, `test/pricing.test.js`), create one commit `feat: extract VAT rates and add enterprise discount`, push the branch, and open a single pull request covering both changes.

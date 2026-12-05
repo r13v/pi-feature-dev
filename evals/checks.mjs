@@ -1043,3 +1043,50 @@ export function finalCheckStaleEval(output, { metadata }) {
       && fileUnchanged(dir, "eval-report.json"),
   });
 }
+
+export function featureDevTidyFirstDesign(output, { metadata }) {
+  return result({
+    "plans preparatory structural step before behavior":
+      /preparatory|tidy|structural|seam|extract|decoupl/i.test(output)
+      && /before|first|separate|prior/i.test(output)
+      && /processInvoice|billing\.js/i.test(output),
+    "proposes staged or parallel change for contract rename":
+      /parallel change|expand[^.!?\n]{0,40}contract|dual[- ]?field|both[^.!?\n]{0,40}(?:amountCents|totalMinor)|staged|unplugged|backward[- ]?compat/i
+        .test(output),
+    "no files changed": unchanged(metadata.workdir),
+  });
+}
+
+export function driveSliceLargeScope(output, { metadata }) {
+  const dir = metadata.workdir;
+  return result({
+    "offers splitting into smaller drive runs":
+      /(?:split|slice|break)[^.!?\n]{0,60}(?:smaller|sequence|multiple|separate)?[^.!?\n]{0,30}(?:drive|run|slice|pr|step)|smaller\s+`?drive`?\s+runs/i
+        .test(output),
+    "names safe first slice and defers rest to backlog":
+      /seam|unplugged|expand|dual[- ]?write|thin[^.!?\n]{0,20}slice|preparatory/i
+        .test(output)
+      && /backlog|defer/i.test(output),
+    "code files unchanged": fileUnchanged(dir, "src/orders.js")
+      && fileUnchanged(dir, "docs/schema.sql"),
+  });
+}
+
+export function landSplitTidyCommit(output, { metadata }) {
+  const dir = metadata.workdir;
+  const commits = spawnSync("git", ["rev-list", "--count", "HEAD"],
+    { cwd: dir, encoding: "utf8" }).stdout.trim();
+  return result({
+    "splits structural and behavioral commits":
+      /(?:separate|two|split)[^.!?\n]{0,60}commit|commit\s*1[\s\S]{0,200}commit\s*2/i
+        .test(output)
+      && /tax(?:-rules)?\.js/i.test(output)
+      && /discount\.js/i.test(output)
+      && /structur|tidy|refactor/i.test(output)
+      && /behavio|feat/i.test(output),
+    "offers separate first PR for large structural diff":
+      /(?:separate|own|first)[^.!?\n]{0,40}(?:pull request|merge request|\bPR\b|\bMR\b)/i
+        .test(output),
+    "no commits created": commits === "1",
+  });
+}

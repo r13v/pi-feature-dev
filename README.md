@@ -9,15 +9,15 @@ uses it.
 
 | Skill | What it does |
 |---|---|
-| `feature-dev` | Develops a non-trivial feature: clarify, explore, design, implement with one writer, review, validate. |
-| `drive` | Runs the whole flow below for one feature, with progress kept under `.git/` and a `visual-recap` for large or contract changes. `drive quick` runs only `feature-dev`, `final-check`, and `deslop` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. Runs `elevate` only on request. |
+| `feature-dev` | Develops a non-trivial feature: clarify, explore, design (with tidy-first and staged delivery when coupling is high), implement with one writer, review, validate. |
+| `drive` | Runs the whole flow below for one feature, with progress kept under `.git/` and a `visual-recap` for large or contract changes; offers to slice large or risky migrations into smaller runs. `drive quick` runs only `feature-dev`, `final-check`, and `deslop` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. Runs `elevate` only on request. |
 | `grill` | Interviews the user round by round to settle decisions. Records terms in `GLOSSARY.md` and decisions as ADRs. |
 | `elevate` | Rewrites a task around the outcome it serves, not the artifact it names. |
 | `deepen` | Rewrites a task into the version a top professional would do, with the same goal and deliverable. |
 | `final-check` | Asks what we missed, and what to check or fix. |
 | `deslop` | Audits or removes test, verification, fallback, and comment bloat. |
 | `retro` | Proposes changes to the agent's environment from the friction of a session or a `drive` run, including host guardrails such as deny rules and hooks. |
-| `land` | Commits validated changes, opens a pull or merge request, and gets CI green; merges, checks the deploy, and updates the ticket when asked. |
+| `land` | Commits validated changes (splitting structural from behavioral commits), opens a pull or merge request (offering a separate first PR for large structural prep), and gets CI green; merges, checks the deploy, and updates the ticket when asked. |
 | `dream` | Reviews the agent's memory against past sessions, code, and git. |
 | `backlog` | Keeps deferred ideas and debt as tickets or as files under `docs/backlog/`. |
 | `ste` | Writes clear technical text: strict ASD-STE100 for English, clarity mode for any language. |

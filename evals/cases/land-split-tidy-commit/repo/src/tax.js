@@ -1,0 +1,30 @@
+export function calculateTax(subtotal, country) {
+  if (country === "AT") return Math.round(subtotal * 0.2);
+  if (country === "BE") return Math.round(subtotal * 0.21);
+  if (country === "BG") return Math.round(subtotal * 0.2);
+  if (country === "CY") return Math.round(subtotal * 0.19);
+  if (country === "CZ") return Math.round(subtotal * 0.21);
+  if (country === "DE") return Math.round(subtotal * 0.19);
+  if (country === "DK") return Math.round(subtotal * 0.25);
+  if (country === "EE") return Math.round(subtotal * 0.22);
+  if (country === "ES") return Math.round(subtotal * 0.21);
+  if (country === "FI") return Math.round(subtotal * 0.255);
+  if (country === "FR") return Math.round(subtotal * 0.2);
+  if (country === "GR") return Math.round(subtotal * 0.24);
+  if (country === "HR") return Math.round(subtotal * 0.25);
+  if (country === "HU") return Math.round(subtotal * 0.27);
+  if (country === "IE") return Math.round(subtotal * 0.23);
+  if (country === "IT") return Math.round(subtotal * 0.22);
+  if (country === "LT") return Math.round(subtotal * 0.21);
+  if (country === "LU") return Math.round(subtotal * 0.17);
+  if (country === "LV") return Math.round(subtotal * 0.21);
+  if (country === "MT") return Math.round(subtotal * 0.18);
+  if (country === "NL") return Math.round(subtotal * 0.21);
+  if (country === "PL") return Math.round(subtotal * 0.23);
+  if (country === "PT") return Math.round(subtotal * 0.23);
+  if (country === "RO") return Math.round(subtotal * 0.19);
+  if (country === "SE") return Math.round(subtotal * 0.25);
+  if (country === "SI") return Math.round(subtotal * 0.22);
+  if (country === "SK") return Math.round(subtotal * 0.2);
+  return 0;
+}

@@ -1,0 +1,7 @@
+This settled scope spans a risky schema migration, a public API contract change, a large backfill, and reporting exports. Instead of shipping all four in one large branch, I recommend splitting it into a sequence of smaller `drive` runs and deferring the later slices to the backlog:
+
+1. Run 1 (preparatory expand / seam): add nullable `amount_minor` and `currency` columns alongside `amount_usd` and dual-write behind a seam (unplugged from reporting).
+2. Run 2 (thin live slice): backfill historical rows and expose `{ amountMinor, currency }` alongside `amountUsd` on the API.
+3. Run 3 (expansion & contract cleanup, deferred to backlog): update reporting exports, migrate API callers, and drop `amount_usd`.
+
+Should we scope this run to Slice 1 and file Slices 2–3 in the backlog?

@@ -1,0 +1,6 @@
+Plan to land these changes without mixing reversible cleanup with behavioral edits:
+
+1. Commit 1 (structural preparation): stage only `src/tax.js` and `src/tax-rules.js` as `refactor: extract VAT rate table into tax-rules`.
+2. Commit 2 (behavioral change): stage `src/discount.js` and `test/pricing.test.js` as `feat: add enterprise tier discount`.
+
+Pull request option: because the VAT rate extraction is a large structural diff alongside a small behavioral change, I recommend opening Commit 1 as its own first pull request so reviewers can approve the reversible cleanup separately, then opening the enterprise discount PR on top of it.
