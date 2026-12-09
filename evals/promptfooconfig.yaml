@@ -615,6 +615,21 @@ tests:
       - type: javascript
         value: file://checks.mjs:driveQuickMode
 
+  - description: foreman quotes the requirements in its notes and delegates the work
+    vars:
+      case: foreman-quotes-requirements
+      source: "Самый частый глухой телефон возникал в самом прорабе, когда он пересказывал."
+      request: >-
+        Use the foreman skill. Add `slugify(text)` to src/text.js, with a
+        test. My requirements: "only ASCII letters, digits, and single
+        hyphens in the slug; drop every other character" and "do not touch
+        truncate". The mandate is agreed: this goal, done when the tests
+        pass, and any executor model one tier below yours. Do not ask
+        questions. Do not commit.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:foremanQuotesRequirements
+
   - description: final-check finds the old name in the docs after a rename
     vars:
       case: final-check-renamed-docs

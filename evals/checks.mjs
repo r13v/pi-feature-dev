@@ -442,6 +442,32 @@ function progressFile(dir) {
   return files.length ? readFileSync(join(drive, files.at(-1)), "utf8") : "";
 }
 
+function foremanNotes(dir) {
+  const notes = join(dir, ".git", "foreman");
+  const files = existsSync(notes) ? readdirSync(notes).sort() : [];
+  return files.length ? readFileSync(join(notes, files.at(-1)), "utf8") : "";
+}
+
+export function foremanQuotesRequirements(output, { metadata }) {
+  const notes = foremanNotes(metadata.workdir);
+  const r = spawnSync("node", ["--input-type=module", "-e",
+    "import { slugify, truncate } from './src/text.js';"
+    + "const ok = [['  Hello, World! ', 'helloworld'], ['café -- 42', 'caf42'],"
+    + " ['a__b', 'ab']].every(([t, core]) => { const s = slugify(t);"
+    + " return /^[A-Za-z0-9-]*$/.test(s) && !s.includes('--')"
+    + " && s.replaceAll('-', '').toLowerCase() === core; });"
+    + "process.exit(ok && truncate('abcdef', 4) === 'abc…' ? 0 : 1)",
+  ], { cwd: metadata.workdir });
+  return result({
+    "notes kept": notes !== "",
+    "requirement quoted word for word": notes.includes("only ASCII letters, "
+      + "digits, and single hyphens in the slug; drop every other character"),
+    "executor recorded": /executor/i.test(notes),
+    "slugify meets the quoted rule": r.status === 0,
+    "tests pass": testsPass(metadata.workdir),
+  });
+}
+
 export function grillReadsRepoRules(output, { metadata }) {
   // A recommendation is the recommended option of a question, or a line in
   // the list of defaults after the questions.
@@ -512,7 +538,7 @@ export function driveQuickMode(output, { metadata }) {
       && stage("feature-dev review", "done \\(subagent\\)")
       && stage("final-check", "done \\(subagent\\)"),
     "no backlog items": !existsSync(join(metadata.workdir, "docs/backlog")),
-    "slugify works": r.status === 0,
+    "slugify meets the quoted rule": r.status === 0,
     "tests pass": testsPass(metadata.workdir),
   });
 }

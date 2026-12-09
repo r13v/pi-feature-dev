@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foreman"
+  short_description: "Keep the goal and accept the work; one executor does it"
+  default_prompt: "Use $foreman to run this task through one executor subagent and accept its result by evidence."

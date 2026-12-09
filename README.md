@@ -10,7 +10,8 @@ uses it.
 | Skill | What it does |
 |---|---|
 | `feature-dev` | Develops a non-trivial feature: clarify, explore, design (with tidy-first and staged delivery when coupling is high), implement with one writer, review, validate. |
-| `drive` | Runs the whole flow below for one feature, with progress kept under `.git/` and a `visual-recap` for large or contract changes; offers to slice large or risky migrations into smaller runs. `drive quick` runs only `feature-dev`, `final-check`, and `deslop` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. Runs `elevate` only on request. |
+| `drive` | Runs the whole flow below for one feature, with progress kept under `.git/` and a `visual-recap` for large or contract changes; offers to slice large or risky migrations into smaller runs. `drive quick` runs only `feature-dev`, `final-check`, and `deslop` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. Runs `elevate` only on request. Can run under `foreman`, which keeps the pipeline and gives the hands-on stages to one executor. |
+| `foreman` | Keeps the goal, the briefs, and the acceptance, and lets one executor subagent do all the hands-on work: code, research, browser, data. Quotes the user's requirements word for word, accepts only by evidence, and keeps notes under `.git/` to survive compaction. |
 | `grill` | Interviews the user round by round to settle decisions. Records terms in `GLOSSARY.md` and decisions as ADRs. |
 | `elevate` | Rewrites a task around the outcome it serves, not the artifact it names. |
 | `deepen` | Rewrites a task into the version a top professional would do, with the same goal and deliverable. |
@@ -41,6 +42,7 @@ pi -e ~/Projects/pi-feature-dev        # for one run only
 /skill:drive Add usage-based billing to the invoices service.
 /skill:drive quick Add a CSV export to the reports page.
 /skill:drive docs/backlog/export-ignores-time-zone.md
+/skill:foreman Audit the checkout flow in the browser and fix what breaks.
 /skill:deslop audit the current branch for test, verification, and fallback bloat.
 /skill:backlog Add: the CSV export ignores the account time zone.
 /skill:ste Rewrite this error message so another agent can parse it reliably.
@@ -77,6 +79,7 @@ optional stages by the rules in `skills/drive/SKILL.md`.
 - [Felix Rieseberg, How to Be More Ambitious](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/)
 - [kentcdodds/kcd-skills visual-recap](https://github.com/kentcdodds/kcd-skills/tree/main/skills/visual-recap),
   MIT License, Copyright (c) 2026 Kent C. Dodds
+- [AI Dev Live 26 foreman skill](https://grably.tech/library/ai-dev-live-26/assets/skills/foreman.zip)
 - [backnotprop/pstack statechart](https://github.com/backnotprop/pstack/tree/main/skills/statechart),
   MIT License, Copyright (c) 2026 Lauren Tan
 
