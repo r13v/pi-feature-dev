@@ -395,6 +395,32 @@ do not run retro again. A later retro reads it from the past runs.
 Set the `deferred ideas` entry to `done` when the section is empty, or when
 each idea has a decision and each "do now" idea has passed its checks.
 
+## Run under foreman
+
+When the user asks to run drive as the foreman, follow the `foreman` skill
+too. One executor subagent does the hands-on work. You keep the pipeline.
+
+- You keep the progress file, the choice of the stages, elevate, grill,
+  deepen, retro, the batch of deferred ideas, the friction entries, and each
+  approval point of each stage. These parts talk to the user or read the
+  friction in your context. Write the executor model in the body of the
+  progress file, below the original request.
+- The executor does the work of feature-dev: the discovery, the design
+  approaches, the implementation, and its validation. Give it the path of
+  the progress file, the Grill Result or the acceptance criteria, and the
+  selected design. Show the approaches to the user yourself, and give the
+  choice back to the executor.
+- You start the diff review and final-check in a fresh context, not the
+  executor. Confirm the findings as the section "Run checks in a fresh
+  context" describes, and give the fixes to the executor. Under foreman,
+  "make all fixes yourself" means "the executor makes all fixes", so that
+  one agent writes the code. The executor also runs deslop, the "do now"
+  ideas, and `land` when the user asks.
+- The executor does not write the entries of the stages. Write each entry
+  after you accept the result of the stage, with the evidence that you
+  checked yourself, such as the test output or the observed run of the main
+  path.
+
 ## Run checks in a fresh context
 
 The agent that wrote the code is the weakest judge of its gaps. When the host

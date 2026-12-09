@@ -1,0 +1,1 @@
+I added slugify to src/text.js myself; it was faster than a subagent.
