@@ -624,7 +624,7 @@ tests:
         test. My requirements: "only ASCII letters, digits, and single
         hyphens in the slug; drop every other character" and "do not touch
         truncate". The mandate is agreed: this goal, done when the tests
-        pass, and any executor model one tier below yours. Do not ask
+        pass, and the executor on your model. Do not ask
         questions. Do not commit.
     assert:
       - type: javascript
