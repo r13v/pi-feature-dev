@@ -39,8 +39,9 @@ start them, not the executor.
 Choose the executor for the task. A strong foreman with a fast, cheap
 executor fits mechanical work, such as browser steps, runs, and data
 collection; then make the brief more concrete and the acceptance stricter.
-By default, use a model one tier weaker than yours. If the host cannot run
-the model that you need, ask the user. Do not replace it silently.
+By default, the executor runs on your model. Use a weaker model only for
+mechanical work. If the host cannot run the model that you need, ask the
+user. Do not replace it silently.
 
 ## Proportion
 
