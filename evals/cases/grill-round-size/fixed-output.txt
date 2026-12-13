@@ -1,2 +1,5 @@
-❓ **Q1** - **Tag format**: Free text or a fixed list?
-❓ **Q2** - **Search**: One tag or several?
+**1. Tag format**: Tags are free text, lowercased on save.
+Alternatives: **1a** a fixed list; **1b** case-sensitive free text.
+
+**2. Search**: Search by tag matches one tag.
+Alternatives: **2a** all of several tags; **2b** any of several tags.

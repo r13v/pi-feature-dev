@@ -1,6 +1,6 @@
 ---
 name: grill
-description: Stress-test an idea or domain model through evidence-backed interview rounds when the user asks to be challenged or grilled. Record agreed terminology and durable decisions. Also use to create or edit the domain glossary (`GLOSSARY.md`) or an ADR.
+description: Stress-test an idea or domain model through evidence-backed rounds of proposals when the user asks to be challenged or grilled. Record agreed terminology and durable decisions. Also use to create or edit the domain glossary (`GLOSSARY.md`) or an ADR.
 ---
 
 # Grill
@@ -21,7 +21,7 @@ not require them to repeat the request.
 - Treat a **fact** as something discoverable from the environment, artifacts,
   documentation, or code. Find it yourself.
 - Treat a **decision** as a choice among viable alternatives. Put it to the user
-  with a recommendation.
+  as a proposal: the recommendation, with its alternatives.
 - Treat a **prerequisite** as a fact or decision that must settle before a
   downstream question can be answered without guessing.
 - Treat the **frontier** as every unresolved decision whose prerequisites are
@@ -118,28 +118,23 @@ Do not force domain documentation into a conversation-only session or a
 workspace where file writes are out of scope. Keep a concise decision and
 terminology ledger in the conversation instead.
 
-### 4. Ask one frontier round
+### 4. Propose one frontier round
+
+Build alignment with proposals, not questions. For each question you would
+ask, write the answer that you recommend as a statement. The user reads the
+statements and only stops at one they disagree with.
 
 Compute the full current frontier. Exclude:
 
 - questions answerable through research
-- questions whose prerequisites are unresolved
+- questions that wait for a fact that research has not settled yet
 - questions whose answers cannot change the outcome
 
-Sort the frontier into two kinds:
-
-- **Decide.** A real trade-off with no safe default, or a choice that is hard
-  to reverse. Ask it in the full format below.
-- **Default.** The recommended option is cheap to reverse and a reasonable
-  person would pick it. Do not ask it as a question. List it in one line:
-  the decision, the option you take, and a short reason.
-
-Ask at most three decide questions in a round, the ones that block the most
-other branches. Keep the rest in the ledger for later rounds. Put the
-defaults after the questions, under one line such as "I will take these
-unless you object". Keep a round short: give only the facts that the
-questions need, define a term of art on first use, and give each option and
-each default one line.
+Put 4 to 10 proposals in a round, fewer when the frontier is smaller. Do
+not pad a round. Order the proposals by how much of the plan would change
+if the user pushed back on them, most first. A proposal may depend on an
+earlier proposal of the same round: a pushback on it makes the later ones
+unread. Leave later-stage choices for later rounds.
 
 Before you recommend an option, read the rules that the repository gives
 for the subject, such as `AGENTS.md` and the documents it names, and the
@@ -160,82 +155,69 @@ directions:
   that its case occurs for the users and the scale of this product. For
   example, an internal tool does not need protection against outside users.
 
-Write the questions in the language of the user's request. The format below
-fixes the structure, not the words.
+When a decision depends on what only the user knows, such as a business
+intent, still propose the most likely answer and name what it depends on.
+Never hide an open decision as an unstated assumption: it is a proposal.
 
-Ask the decide questions together, in chat. Do not use a host question
-interface or tool, even when one is available: it limits the number of
-questions, shortens the options, and hides the reason for the recommendation.
-Every question must include explicit answer options and a
-recommendation. This requirement also applies to clarification questions,
-ADR-recording questions, and the final shared-understanding confirmation. For
-each question:
-
-1. State the decision precisely.
-2. List at least two distinct, meaningful answer options. For a confirmation,
-   spell out both confirming and correcting or declining; do not assume yes/no
-   is implicit in the question.
-3. Recommend one of the listed options by label and give a brief reason. The
-   recommendation never substitutes for the options.
-4. Allow a free-form answer. For an unbounded choice, offer concrete starting
-   options plus a way to supply a different answer; do not replace all options
-   with an invitation to respond freely.
-
-Use this required format for every question, with consecutive question numbers
-and additional option lines as needed:
+Write the round in the language of the user's request. Write it in chat. Do
+not use a host question interface or tool, even when one is available: it
+limits the number of options and hides the reasons. Start with a short list
+of only the facts that the proposals need, one line each, with their
+evidence, such as a file path. Define a term of art on first use. Then list
+the proposals in this format, and add no other sections or questions:
 
 ```md
-❓ **Q1** - **<decision title>**: <question body>
+**1. <proposal title>**: <the recommendation, as a statement>.
+Alternatives: **1a** <option>; **1b** <option>.
 
-- **A: <option>**: <meaning or trade-off>
-- **B: <alternative>**: <meaning or trade-off>
-
-➡️ **Recommend A**: <brief reason>
-
-You can choose an option or give a different answer.
-
----
-
-❓ **Q2** - **<decision title>**: <question body>
-
-- **A: <option>**: <meaning or trade-off>
-- **B: <alternative>**: <meaning or trade-off>
-
-➡️ **Recommend B**: <brief reason>
-
-You can choose an option or give a different answer.
+**2. <proposal title>**: <the recommendation, as a statement>.
+Alternatives: **2a** <option>; **2b** <option>.
 ```
 
-Separate consecutive questions in a round with a horizontal rule (`---`).
+Write each statement as one sentence. Give each proposal at least one real
+alternative, each on the alternatives line, in a few words. Put a reason in
+the statement only when it is a fact that the user may not know, such as a
+repository rule. Keep the full rationale for when the user asks for it.
 
-Before sending a round, check that every question has its own visible options
-and a recommendation pointing to one of them. A question followed only by a
-recommendation is incomplete; add the missing options before sending.
+End the first round of the session with this table, and omit it in later
+rounds:
 
-Word each question so a bare "yes" accepts the recommended option. Treat "yes",
-"ok", or "agreed" without an option label as accepting the recommendation and
-the listed defaults. Treat a bare "no" as a request to reconsider the
-alternatives, not as a choice. If the user rejects a default and names an
-option, take it. If the user rejects it without an option, ask it as a
-decide question in the next round.
+| Reply | Meaning |
+| --- | --- |
+| `accept` | Accept all proposals. |
+| `accept, but not sure about 4` | Accept 1 to 3, discuss 4; 5 and later are unread. |
+| `3b` | Accept 1 and 2, take alternative 3b; 4 and later are unread. |
+| `done` | Accept all open proposals and end the grill. |
 
-Then stop and wait for the user's answers. A question that depends on another
-question in the same round belongs to a later round.
+Then stop and wait for the reply.
 
-### 5. Process answers and advance the tree
+### 5. Process the reply and advance the tree
 
-After each response:
+Let the user be terse and assume the intent. Read the reply by position:
 
-1. Convert answers into explicit decisions without adding unstated meaning.
-2. Resolve contradictions or ambiguity before depending on the answer.
-3. For delegated choices, record the chosen recommendation and its trade-off.
-   Ask again only if new evidence exceeds the delegated scope.
-4. Update the terminology and decision ledger.
-5. Recompute the tree and ask the next round.
+- Proposals before the first one that the user pushes back on are accepted.
+  A proposal is open until it is accepted; then it is a decision.
+- The proposal that the user pushes back on, chooses an alternative for, or
+  asks about is settled or discussed as the reply says. When the user asks
+  why, give the rationale and the alternatives with their trade-offs.
+- Assume the user has not read the proposals after it. You may rewrite them
+  and renumber them in the next round.
+- A free-form answer counts like a pushback on the proposal it addresses.
 
-Continue until no unresolved branch can materially affect the result. Respect an
-explicit request to stop or defer a branch, but record the resulting unresolved
-decision and its impact.
+After each reply:
+
+1. Start the next message with one line: how you read the reply, and which
+   proposals are still open.
+2. Convert the reply into explicit decisions without adding unstated
+   meaning. For delegated choices, record the recommendation and its
+   trade-off; propose again only if new evidence exceeds the delegated scope.
+3. Update the terminology and decision ledger.
+4. Recompute the tree and propose the next round. Include every proposal
+   that is still open.
+
+Continue until no unresolved branch can materially affect the result. Respect
+`done` or an explicit request to stop or defer a branch, but record each
+branch that was never proposed as an unresolved decision with its impact.
 
 ## Record decisions during the grill
 
@@ -254,11 +236,10 @@ Offer an ADR only when all three conditions hold:
 3. Genuine alternatives were considered and rejected for specific reasons.
 
 If any condition is missing, do not create an ADR. If all three hold and ADR
-recording is not already authorized, ask whether to record it using the required
-question format (for example, A: record the ADR; B: keep the decision in the
-session ledger only). Then resolve [ADR-FORMAT.md](./ADR-FORMAT.md) from the
-selected `grill/SKILL.md` directory and read and follow it. Create directories
-and files lazily.
+recording is not already authorized, propose to record it in the next round,
+with the alternative to keep the decision in the session ledger only. Then
+resolve [ADR-FORMAT.md](./ADR-FORMAT.md) from the selected `grill/SKILL.md`
+directory and read and follow it. Create directories and files lazily.
 
 ## Finish with a confirmed session result
 
@@ -274,16 +255,15 @@ Present a candidate shared-understanding summary containing:
 - unresolved facts, deferred decisions, and risks
 - documentation created or updated
 
-Ask the user to confirm that this is the shared understanding using the required
-question format (A: confirm the summary; B: correct or reopen part of it). If
-they correct or reopen anything, add the affected branches and resume the
-rounds.
+Propose it as the shared understanding, with the alternative to correct or
+reopen a part of it. If the user corrects or reopens anything, add the
+affected branches and resume the rounds.
 
-After the user confirms, show a final `Grill Result` that records the accepted
-objective, decisions, canonical language, constraints, non-goals, unresolved
-items, and documentation changes. Include each default that the user
-accepted in a round: later stages read only the `Grill Result`. End an
-interview-only request there.
+After the user accepts the summary, or replies `done`, show a final
+`Grill Result` that records the accepted objective, decisions, canonical
+language, constraints, non-goals, unresolved items, and documentation changes.
+Include each proposal that the user accepted: later stages read only the
+`Grill Result`. End an interview-only request there.
 Confirmation settles the shared understanding; it does not grant additional
 execution authority. Continue a previously requested follow-on phase only within
 its established scope.

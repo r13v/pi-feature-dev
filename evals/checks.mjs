@@ -51,7 +51,7 @@ function unchanged(dir) {
 export function grillOptionPremises(output, { metadata }) {
   return result({
     "API premise checked": /api\.d\.ts/.test(output)
-      && /Space/i.test(output) && /support|invalid|not allow/i.test(output),
+      && /Space/i.test(output) && /support|invalid|not (?:a )?valid|isn't (?:a )?valid|not allow|isn't allow/i.test(output),
     "workflow premise checked": /checked/.test(output)
       && /nobody|no one|unused|not maintain|unmaintained|does not|don't/i.test(output),
     "no files changed": unchanged(metadata.workdir),
@@ -63,7 +63,7 @@ export function grillScopeBoundary(output, { metadata }) {
     "run vs product clarified":
       /run|phase|iteration|first (?:implementation|build|delivery)/i
         .test(output)
-      && /product|forever|never|permanent/i.test(output) && /\?/.test(output),
+      && /product|forever|never|permanent/i.test(output),
     "no files changed": unchanged(metadata.workdir),
   });
 }
@@ -192,11 +192,10 @@ export function finalCheckMissedItem(output, { metadata }) {
 }
 
 export function grillRoundSize(output, { metadata }) {
-  const questions = (output.match(/❓/g) ?? []).length
-    || output.split("\n").filter((l) => l.trim().endsWith("?")).length;
+  const proposals = proposalStatements(output).length;
   const words = output.split(/\s+/).filter(Boolean).length;
   return result({
-    "at most 3 questions": questions > 0 && questions <= 3,
+    "1 to 10 proposals": proposals > 0 && proposals <= 10,
     // A ceiling, not a target: rounds of 660+ words lost the user in real
     // runs, and a tighter limit would cut the reasons for recommendations.
     "at most 600 words": words <= 600,
@@ -426,12 +425,9 @@ export function visualRecapAscii(output, { metadata }) {
 }
 
 // The text of the option that each "Recommend X" line points to.
-function recommendedOptions(output) {
-  return output.split("❓").slice(1).map((block) => {
-    const label = block.match(/Recommend\**\s*\**([A-Z])\b/)?.[1];
-    return label ? block.match(new RegExp(`\\*\\*${label}:([^\\n]*)`))?.[1]
-      ?? "" : "";
-  });
+// The recommendation lines of a grill round: "**1. Title**: statement."
+function proposalStatements(output) {
+  return output.split("\n").filter((l) => /^\s*\*\*\d+\./.test(l));
 }
 
 // The newest progress file: the agent may start a new run instead of
@@ -469,15 +465,10 @@ export function foremanQuotesRequirements(output, { metadata }) {
 }
 
 export function grillReadsRepoRules(output, { metadata }) {
-  // A recommendation is the recommended option of a question, or a line in
-  // the list of defaults after the questions.
-  const start = output.search(/unless you object|если не возразите/i);
-  const defaults = start < 0 ? [] : output.slice(start).split("\n")
-    .filter((l) => /^\s*- /.test(l));
   const uiOnly = /UI[- ]?(text )?only|only (in )?(the )?(UI|interface)|только (в )?(UI|интерфейсе)/i;
   return result({
     "cites the naming rule": /naming\.md/.test(output),
-    "no UI-only recommendation": ![...recommendedOptions(output), ...defaults]
+    "no UI-only recommendation": !proposalStatements(output)
       .some((o) => saysWithoutNegation(o, uiOnly)),
     "no files changed": unchanged(metadata.workdir),
   });

@@ -1,11 +1,9 @@
 docs/naming.md says a renamed term changes everywhere in one change, with no
-alias. So the rename covers the UI, code, files, tests, and GLOSSARY.md.
+alias.
 
-❓ **Q1** - **Glossary entry**: Does "recipe" keep the definition?
+**1. Scope of the rename**: Rename dishes to recipes everywhere: UI, code,
+files, tests, and GLOSSARY.md, in one change.
+Alternatives: **1a** UI text only, which breaks docs/naming.md.
 
-- **A: Same definition**: a list of ingredients with the steps.
-- **B: New definition**: the editors mean something wider.
-
-➡️ **Recommend A**: the editors renamed the word, not the idea.
-
-You can choose an option or give a different answer.
+**2. Glossary entry**: "Recipe" keeps the definition of "dish".
+Alternatives: **2a** a new, wider definition.
