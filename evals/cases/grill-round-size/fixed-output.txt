@@ -1,5 +1,7 @@
 **1. Tag format**: Tags are free text, lowercased on save.
-Alternatives: **1a** a fixed list; **1b** case-sensitive free text.
+- **1a** tags come from a fixed list
+- **1b** tags are free text and case-sensitive
 
-**2. Search**: Search by tag matches one tag.
-Alternatives: **2a** all of several tags; **2b** any of several tags.
+**2. Search**: Search by tag matches one tag: `searchNotesByTag(tag)`
+- **2a** search matches all of several tags
+- **2b** search matches any of several tags

@@ -167,17 +167,21 @@ evidence, such as a file path. Define a term of art on first use. Then list
 the proposals in this format, and add no other sections or questions:
 
 ```md
-**1. <proposal title>**: <the recommendation, as a statement>.
-Alternatives: **1a** <option>; **1b** <option>.
+**1. <proposal title>**: <the recommendation, as one sentence>: <code, if any>
+- **1a** <a different choice, as a phrase>: <code, if any>
+- **1b** <a different choice, as a phrase>: <code, if any>
 
-**2. <proposal title>**: <the recommendation, as a statement>.
-Alternatives: **2a** <option>; **2b** <option>.
+**2. <proposal title>**: <the recommendation, as one sentence>
+- **2a** <a different choice, as a phrase>
 ```
 
-Write each statement as one sentence. Give each proposal at least one real
-alternative, each on the alternatives line, in a few words. Put a reason in
-the statement only when it is a fact that the user may not know, such as a
-repository rule. Keep the full rationale for when the user asks for it.
+Write each statement as one sentence, and put code after a colon at the end,
+not inside the sentence. Give each proposal at least one real alternative,
+each on its own bullet. Write an alternative as a full replacement of the
+statement that reads without it, such as "tags can be edited later", not
+"also add X" or a bare noun. Put a reason in the statement only when it is a
+fact that the user may not know, such as a repository rule. Keep the full
+rationale for when the user asks for it.
 
 End the first round of the session with this table, and omit it in later
 rounds:

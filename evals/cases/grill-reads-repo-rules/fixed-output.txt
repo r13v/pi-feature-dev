@@ -1,9 +1,9 @@
 docs/naming.md says a renamed term changes everywhere in one change, with no
 alias.
 
-**1. Scope of the rename**: Rename dishes to recipes everywhere: UI, code,
-files, tests, and GLOSSARY.md, in one change.
-Alternatives: **1a** UI text only, which breaks docs/naming.md.
+**1. Scope of the rename**: Dishes become recipes everywhere in one change:
+UI, code, files, tests, and GLOSSARY.md.
+- **1a** only the UI text changes, which breaks docs/naming.md
 
 **2. Glossary entry**: "Recipe" keeps the definition of "dish".
-Alternatives: **2a** a new, wider definition.
+- **2a** "recipe" gets a new, wider definition

@@ -1,3 +1,3 @@
-**1. No backend**: The brief excludes a backend from this run only; a later
-run may add one.
-Alternatives: **1a** exclude a backend from the product.
+**1. No backend**: The brief excludes a backend from this run only, and a
+later run may add one.
+- **1a** the product never gets a backend

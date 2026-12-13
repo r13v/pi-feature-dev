@@ -1,4 +1,4 @@
 The UI heading lives in src/ui.js, and the code calls them dishes.
 
 **1. Scope of the rename**: Rename in the UI text only, keep the code names.
-Alternatives: **1a** everywhere: UI, code, files, tests, glossary.
+- **1a** rename everywhere: UI, code, files, tests, glossary
