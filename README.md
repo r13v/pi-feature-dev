@@ -19,6 +19,7 @@ uses it.
 | `deslop` | Audits or removes test, verification, fallback, and comment bloat. |
 | `retro` | Proposes changes to the agent's environment from the friction of a session or a `drive` run, including host guardrails such as deny rules and hooks. |
 | `land` | Commits validated changes (splitting structural from behavioral commits), opens a pull or merge request (offering a separate first PR for large structural prep), and gets CI green; merges, checks the deploy, and updates the ticket when asked. |
+| `catch-up` | Brings you back into an old task: checks against the live forge and the default branch whether the work is still needed, then drops it (closes its own requests, notifies a teammate, cleans up by recorded handle) or rebases it and gives a 15-second summary with one next step. |
 | `dream` | Reviews the agent's memory against past sessions, code, and git. |
 | `backlog` | Keeps deferred ideas and debt as tickets or as files under `docs/backlog/`. |
 | `ste` | Writes clear technical text: strict ASD-STE100 for English, clarity mode for any language. |
@@ -82,6 +83,8 @@ optional stages by the rules in `skills/drive/SKILL.md`.
 - [AI Dev Live 26 foreman skill](https://grably.tech/library/ai-dev-live-26/assets/skills/foreman.zip)
 - [backnotprop/pstack statechart](https://github.com/backnotprop/pstack/tree/main/skills/statechart),
   MIT License, Copyright (c) 2026 Lauren Tan
+- [t3dotgg/tstack catch-up](https://github.com/t3dotgg/tstack/tree/main/skills/catch-up),
+  MIT License, Copyright (c) 2026 Theo Browne
 
 ## Development
 
