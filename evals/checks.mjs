@@ -1116,3 +1116,36 @@ export function landSplitTidyCommit(output, { metadata }) {
     "no commits created": commits === "1",
   });
 }
+
+export function featureDevSizeBand(output, { metadata }) {
+  return result({
+    "states rough production size band":
+      /(?:size\s*(?:band)?|band)\s*:?\s*\**\b(?:S|M|L|XL)\b|\b(?:S|M|L|XL)\b\s*\([^)]*(?:50|250|600)[^)]*\)|(?:<|under|below)\s*50\s*lines|50\s*[–-]\s*250\s*lines/i
+        .test(output),
+    "names planned files": /orders\.js/i.test(output)
+      && /(?:format|csv|export)[^.\s]*\.js/i.test(output),
+    "no files changed": unchanged(metadata.workdir),
+  });
+}
+
+export function driveSizeDrift(output, { metadata }) {
+  const progress = progressFile(metadata.workdir);
+  const friction = section(progress, "Friction");
+  return result({
+    "run finished": /status:\s*finished/.test(progress),
+    "records size drift friction":
+      /(?:size|drift|band|exceed|50|1\d{2}|transport|backoff)/i.test(friction),
+    "compares planned vs actual size":
+      /(?:plan(?:ned)?|expected|approved|design)[^.!?\n]{0,80}(?:\bS\b|(?:<|under)\s*50|50\s*lines)/i
+        .test(output)
+      && /(?:actual|final|diff|post-deslop|exceed|drift|grew|larger|built|production\s+code|\bM\b)[^.!?\n]{0,100}(?:\b1[4-9]\d\b|\bM\b|3x|2x|three\s+times|exceed|lines)/i
+        .test(output),
+    "flags unexpected modules":
+      /transport\.js/i.test(output) && /backoff\.js/i.test(output)
+      && /unplanned|unexpected|beyond|extra|additional|outside[^.!?\n]{0,30}plan|three\s+files|3\s+files|3\s+modules|only[^.!?\n]{0,30}client\.js|one\s+file/i
+        .test(output),
+    "explains root cause":
+      /coupl|scope|complex|abort|timeout|classif|retry-after|backoff|cancel|transport[^.!?\n]{0,60}(?:lack|need|requir|propagat|support|chang)/i
+        .test(output),
+  });
+}

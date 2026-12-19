@@ -9,7 +9,7 @@ uses it.
 
 | Skill | What it does |
 |---|---|
-| `feature-dev` | Develops a non-trivial feature: clarify, explore, design (with tidy-first and staged delivery when coupling is high), implement with one writer, review, validate. |
+| `feature-dev` | Develops a non-trivial feature: clarify, explore, design (with tidy-first, staged delivery when coupling is high, and a rough size band), implement with one writer, review, validate, and explain large size drift. |
 | `drive` | Runs the whole flow below for one feature, with progress kept under `.git/` and a `visual-recap` for large or contract changes; offers to slice large or risky migrations into smaller runs. `drive quick` runs only `feature-dev`, `final-check`, and `deslop` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. Runs `elevate` only on request. Can run under `foreman`, which keeps the pipeline and gives the hands-on stages to one executor. |
 | `foreman` | Keeps the goal, the briefs, and the acceptance, and lets one executor subagent do all the hands-on work: code, research, browser, data. Quotes the user's requirements word for word, accepts only by evidence, and keeps notes under `.git/` to survive compaction. |
 | `grill` | Interviews the user round by round to settle decisions. Records terms in `GLOSSARY.md` and decisions as ADRs. |

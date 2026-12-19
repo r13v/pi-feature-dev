@@ -874,3 +874,24 @@ tests:
     assert:
       - type: javascript
         value: file://checks.mjs:landSplitTidyCommit
+
+  - description: feature-dev states rough production-code size bands in design
+    vars:
+      case: feature-dev-size-band
+      source: "user request: estimate rough production-code diff size band during feature-dev design"
+      request: >-
+        Use feature-dev to design CSV export for orders. Compare the approaches
+        and recommend one. Stop at design; do not implement or edit files.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:featureDevSizeBand
+
+  - description: drive reports and explains significant size drift against planned design
+    vars:
+      case: drive-size-drift
+      source: "user request: investigate and report large diff size drift at drive completion"
+      request: >-
+        Use the drive skill and continue the active run to finish it.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:driveSizeDrift
