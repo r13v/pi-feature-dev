@@ -116,7 +116,8 @@ final-check has none, run final-check, and then run deslop on the files that
 its fixes changed. If feature-dev is skipped, set the review entry to
 `skipped: feature-dev skipped`. When a stage ends, write its status and its
 result: the approved elevated request, the Grill Result, the
-acceptance criteria, the selected design, and the checks that ran. Write each
+acceptance criteria, the selected design (including its rough production-code
+size band and planned files), and the checks that ran. Write each
 user decision when the user makes it. A subagent can report a wrong claim
 about real data, such as a count or the effect of a deploy. Before such a
 claim goes into the progress file, query the data again yourself. If you
@@ -145,6 +146,9 @@ of these happens:
   had, such as the meaning of a term in a round;
 - the user runs a skill or a check by hand that a stage of this run covers,
   or finds a defect in the result;
+- the production-code diff or touched modules significantly exceed the planned
+  size band or file list from design due to avoidable complexity, rework, or
+  unexpected coupling;
 - a stage gets `reopened: <reason>`;
 - the agent cannot find a file or a fact that it needs, and asks the user or
   searches more than once without a result.
@@ -235,9 +239,9 @@ feature-dev → final-check → deslop
   the `deferred ideas` entry to `skipped: quick mode`. If the user includes
   one of these stages, run it as in the full pipeline.
 - Feature-dev keeps its design approval. After discovery, and before the
-  first edit, write the expected behavior, the non-goals, and the
-  acceptance criteria to the progress file. They replace the Grill Result
-  in the later stages.
+  first edit, write the expected behavior, the non-goals, the acceptance
+  criteria, and the planned files and rough production-code size band to the
+  progress file. They replace the Grill Result in the later stages.
 - Run feature-dev, its diff review, final-check, and deslop in this order,
   as the section "Run the stages" describes. Do not combine the diff review
   with final-check. Run each check in a fresh context, as the section "Run
@@ -491,7 +495,9 @@ clarity mode.
 - Each stage that ran or was skipped, with the reason.
 - The accepted objective from the Grill Result, or, in the quick mode,
   the acceptance criteria from feature-dev.
-- The changes, the files touched, and the key decisions.
+- The changes, the files touched, and the key decisions. If the progress file
+  records a planned size band or file list and the post-deslop production-code
+  diff still significantly exceeds it, report planned vs. actual size and why.
 - The validation that ran, and the items that remain unverified.
 - The path of the progress file.
 - The backlog items that this run created, changed, or deleted.

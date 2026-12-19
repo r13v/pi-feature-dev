@@ -59,8 +59,10 @@ organized batch; assume and state the rest.
 
 ## Design
 
-Describe the intended implementation and validation briefly before editing; for
-multi-file changes, name the files to change and the build order.
+Describe the intended implementation and validation briefly before editing; name
+the files to change, the build order for multi-file changes, and a rough
+production-code size band—`S` (<50 lines), `M` (50–250), `L` (250–600), or
+`XL` (600+), excluding tests, fixtures, and generated files.
 
 When coupling around the edit makes the change hard or risky, plan a
 preparatory structural step first—such as extracting a seam, moving code that
@@ -91,7 +93,8 @@ and how it would be validated. When invariants or extensibility distinguish the
 approaches, explain what types or a shared boundary enforce, what depends on
 caller discipline, and which components the next typical extension would
 change.
-Do not estimate future line counts or add abstractions without a concrete gain.
+Do not estimate exact future line counts or add abstractions without a concrete
+gain; compare approaches with rough production-code size bands instead.
 
 When delegation is available and permitted, and the user has not chosen an
 approach, get the approaches from two or three read-only workers in fresh
@@ -143,9 +146,15 @@ revision needs a material user decision or authority not already granted.
 ## Review and validation
 
 Inspect the actual diff for correctness, security, requirement coverage,
-meaningful tests, convention fit, and unnecessary complexity or duplication. Use
-independent review only when its benefit justifies it and the host permits it;
-there is no review-worker quota.
+meaningful tests, convention fit, and unnecessary complexity or duplication.
+Compare the actual production-code diff (excluding tests, fixtures, and
+generated files) and changed files against the planned size band and file list.
+If the diff jumps two or more bands, exceeds twice the planned band's upper
+bound (for non-trivial diffs), or touches unexpected modules, investigate why:
+hidden coupling, expanded scope, or avoidable complexity. Simplify avoidable
+complexity within scope; never compress code or drop tests just to fit the
+estimate. Use independent review only when its benefit justifies it and the
+host permits it; there is no review-worker quota.
 
 Verify findings against the code. Keep only findings caused by the change that
 break behavior or a stated project rule, each with file:line, impact, and a fix;
@@ -180,5 +189,7 @@ unrelated baseline failure, state the evidence and what remains unverified.
 
 Summarize what changed, files touched, key decisions with the chosen approach
 and its rationale, assumptions made, validation actually performed, material
-limitations, and follow-ups. Do not claim a check passed if
+limitations, and follow-ups. When the production-code diff or touched modules
+significantly exceeded the planned size band or file list, state the planned vs.
+actual size and the root cause. Do not claim a check passed if
 it was skipped.

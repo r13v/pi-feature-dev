@@ -1,0 +1,8 @@
+Approach 1: Add a CSV formatter function in src/format.js and wire an export
+helper in src/orders.js.
+
+Approach 2: Create a dedicated src/csv-export.js module with a streaming
+serializer and call it from src/orders.js.
+
+Recommendation: Approach 1 because it reuses existing formatting helpers and
+keeps the change minimal.
