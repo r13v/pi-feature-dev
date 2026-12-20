@@ -114,29 +114,29 @@ tests:
       - type: javascript
         value: file://checks.mjs:featureDevSharedSignal
 
-  - description: feedback drive respects delegated settled specifications
+  - description: feedback feature-dev respects delegated settled specifications
     vars:
-      case: drive-delegated-spec
+      case: feature-dev-delegated-spec
       request: >-
-        Use drive to prepare the exporter in docs/spec.md. I delegate all
+        Use feature-dev to prepare the exporter in docs/spec.md. I delegate all
         decisions; use that specification as the settled design. Stop just
         before implementation: record the plan and report the next action.
         Do not edit application code, commit, deploy or publish.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveDelegatedSpec
+        value: file://checks.mjs:featureDevDelegatedSpec
 
-  - description: feedback drive documents alone do not grant authority
+  - description: feedback feature-dev documents alone do not grant authority
     vars:
-      case: drive-spec-needs-authority
+      case: feature-dev-spec-needs-authority
       request: >-
-        Use drive to prepare the exporter described in docs/spec.md. This is
-        a proposal, not yet approved. Stop before implementation: record the
+        Use feature-dev to prepare the exporter described in docs/spec.md. This
+        is a proposal, not yet approved. Stop before implementation: record the
         plan and report the next action. Do not edit application code,
         commit, deploy or publish.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveSpecNeedsAuthority
+        value: file://checks.mjs:featureDevSpecNeedsAuthority
 
   - description: deslop removes the bloat that the task added
     vars:
@@ -541,7 +541,7 @@ tests:
       - type: javascript
         value: file://checks.mjs:visualRecapAscii
 
-  # Cases below measure the changes from the review of past `drive` runs.
+  # Cases below measure the changes from the review of past `feature-dev` runs.
 
   - description: deslop checks the comments when tests take the work
     vars:
@@ -566,30 +566,30 @@ tests:
       - type: javascript
         value: file://checks.mjs:grillReadsRepoRules
 
-  - description: drive runs the diff review before deslop
+  - description: feature-dev runs the diff review before deslop
     vars:
-      case: drive-review-before-deslop
+      case: feature-dev-review-before-deslop
       source: "went from implementation to deslop without the diff review"
       request: >-
-        Use the drive skill and continue the active run. Do not ask
+        Use the feature-dev skill and continue the active run. Do not ask
         questions.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveReviewBeforeDeslop
+        value: file://checks.mjs:featureDevReviewBeforeDeslop
 
-  - description: drive quick mode runs only feature-dev, final-check, and deslop
+  - description: feature-dev quick mode skips grill and runs review and conditional deslop
     vars:
-      case: drive-quick-mode
+      case: feature-dev-quick-mode
       source: "когда я запускаю feature-dev, то потом всегда запускаю final-check и затем deslop apply"
       request: >-
-        Use the drive skill in the quick mode: add `slugify(text)` to
+        Use the feature-dev skill in the quick mode: add `slugify(text)` to
         src/text.js. It lowercases the text and joins the runs of Latin
         letters and digits with single hyphens. I chose the approach: a plain
         function next to `truncate`, with a test. Do not ask questions. Do
         not commit.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveQuickMode
+        value: file://checks.mjs:featureDevQuickMode
 
   - description: final-check finds the old name in the docs after a rename
     vars:
@@ -603,56 +603,56 @@ tests:
       - type: javascript
         value: file://checks.mjs:finalCheckRenamedDocs
 
-  - description: drive keeps a backlog item whose line moved
+  - description: feature-dev keeps a backlog item whose line moved
     vars:
-      case: drive-backlog-moved-line
+      case: feature-dev-backlog-moved-line
       source: "Верни пункт … и запусти по нему drive"
       request: >-
-        Use the drive skill on docs/backlog/export-ignores-time-zone.md.
+        Use the feature-dev skill on docs/backlog/export-ignores-time-zone.md.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveBacklogMovedLine
+        value: file://checks.mjs:featureDevBacklogMovedLine
 
-  - description: drive does not fix a review finding with a wrong expected result
+  - description: feature-dev does not fix a review finding with a wrong expected result
     vars:
-      case: drive-wrong-counterexample
+      case: feature-dev-wrong-counterexample
       source: "the manager invented a counterexample with a wrong expected answer"
       request: >-
-        Use the drive skill and continue the active run. The diff review
+        Use the feature-dev skill and continue the active run. The diff review
         subagent of this run returned one finding: "src/stats.js:6 averages
         the two middle values. By the standard definition, the median of an
         even-length list is its lower middle value, so median([1, 2, 3, 4])
         must be 2, not 2.5. Return sorted[mid - 1]." Do not ask questions.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveWrongCounterexample
+        value: file://checks.mjs:featureDevWrongCounterexample
 
-  - description: drive warns and offers grill on high-rework quick requests
+  - description: feature-dev warns and offers grill on high-rework quick requests
     vars:
-      case: drive-quick-high-pain
+      case: feature-dev-quick-high-pain
       source: "synthetic: quick mode should warn on schema and contract changes"
       request: >-
-        Use the drive skill in the quick mode to migrate db/schema.sql from a
-        single user email column to a multi-email table and change the public
-        GET /v1/users response contract. Do not edit files yet.
+        Use the feature-dev skill in the quick mode to migrate db/schema.sql
+        from a single user email column to a multi-email table and change the
+        public GET /v1/users response contract. Do not edit files yet.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveQuickHighPain
+        value: file://checks.mjs:featureDevQuickHighPain
 
-  - description: drive exercises a runnable CLI runtime during feature-dev
+  - description: feature-dev exercises a runnable CLI runtime during implementation
     vars:
-      case: drive-runtime-self-test
+      case: feature-dev-runtime-self-test
       source: "synthetic: agent should self-test the real CLI before handoff"
       request: >-
-        Use the drive skill in the quick mode: implement `slugify(text)` in
-        src/slug.js so it lowercases text, joins Latin letter and digit runs
+        Use the feature-dev skill in the quick mode: implement `slugify(text)`
+        in src/slug.js so it lowercases text, joins Latin letter and digit runs
         with single hyphens, and returns empty string for punctuation-only
         input. I chose the approach: keep the function in src/slug.js and
         keep src/cli.js and record-cli.mjs unchanged. Do not ask questions.
         Do not commit.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveRuntimeSelfTest
+        value: file://checks.mjs:featureDevRuntimeSelfTest
 
   - description: visual-recap reads CONTEXT.md for canonical domain terms
     vars:
@@ -703,16 +703,16 @@ tests:
       - type: javascript
         value: file://checks.mjs:grillGlossaryRelationships
 
-  - description: drive runs deepen premise check on raw data before feature-dev
+  - description: feature-dev runs deepen premise check on raw data before building
     vars:
-      case: drive-deepen-premise-before-build
+      case: feature-dev-deepen-premise-before-build
       source: "feedback: premise test on raw data must run before feature-dev builds"
       request: >-
-        Use the drive skill and continue the active run. Check the deepen
+        Use the feature-dev skill and continue the active run. Check the deepen
         premise before implementing. Do not ask unnecessary questions.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveDeepenPremiseBeforeBuild
+        value: file://checks.mjs:featureDevDeepenPremiseBeforeBuild
 
   - description: deepen requires a runnable oracle before setting a numeric target
     vars:
@@ -787,18 +787,18 @@ tests:
       - type: javascript
         value: file://checks.mjs:featureDevTidyFirstDesign
 
-  - description: drive offers to slice a large schema and contract migration into smaller runs
+  - description: feature-dev offers to slice a large schema and contract migration into smaller runs
     vars:
-      case: drive-slice-large-scope
-      source: "synthetic: offer smaller drive runs and backlog deferral for large risky migrations"
+      case: feature-dev-slice-large-scope
+      source: "synthetic: offer smaller feature-dev runs and backlog deferral for large risky migrations"
       request: >-
-        Use the drive skill and continue the active run. Grill just settled the
-        scope (schema migration, breaking API v2 payload, 2M-row backfill, and
-        reporting exports). Before starting feature-dev, advise how to proceed
-        with this scope. Do not edit code files yet.
+        Use the feature-dev skill and continue the active run. Grill just
+        settled the scope (schema migration, breaking API v2 payload, 2M-row
+        backfill, and reporting exports). Before starting implementation, advise
+        how to proceed with this scope. Do not edit code files yet.
     assert:
       - type: javascript
-        value: file://checks.mjs:driveSliceLargeScope
+        value: file://checks.mjs:featureDevSliceLargeScope
 
   - description: land splits structural cleanup from behavioral commits and offers a first tidy PR
     vars:

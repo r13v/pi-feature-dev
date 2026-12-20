@@ -20,7 +20,7 @@ npx promptfoo view
 - A run is slow and costs money. Run only the cases of the skills that a
   change touches: `--filter-pattern '<words of the descriptions>'`.
 - Run each case 3 times (`--repeat 3`). One run can pass or fail by chance.
-- A case costs about $0.1–0.2 per run on Claude. A `drive` case that
+- A case costs about $0.1–0.2 per run on Claude. A `feature-dev` case that
   continues a run costs more.
 
 ## How a run is isolated
@@ -29,8 +29,9 @@ npx promptfoo view
   temp directory and commits it. Then it copies `cases/<case>/change` over
   it, as the uncommitted changes of the task.
 - Files in `change/gitdir/` go into `.git/` after the commit, such as a
-  `drive` progress file in `.git/drive/`. In them, `{{BASE}}` becomes the base
-  commit and `{{BRANCH}}` the current branch. `fixed/gitdir/` works the same.
+  `feature-dev` progress file in `.git/feature-dev/`. In them, `{{BASE}}`
+  becomes the base commit and `{{BRANCH}}` the current branch.
+  `fixed/gitdir/` works the same.
 - The skills go to `.claude/skills` and `.agents/skills` in that directory.
   Project skills in `.agents/skills` override global skills of the same name
   in `agy`.
