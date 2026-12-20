@@ -1,7 +1,7 @@
 // promptfoo provider that runs one skill case in a clean CLI session.
 // Each call gets a fresh git repo from the case fixture and the skills from
 // `config.skills`: `working` for the working tree, or any git ref.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync,
   readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -88,27 +88,66 @@ export function makeProbeWorkdir(name, memoryDir) {
   return dir;
 }
 
-// `drive` appends the candidates about skills here instead of the user's
-// global feedback file.
-function env(dir) {
-  return { ...process.env,
-    SKILL_FEEDBACK_FILE: join(dir, ".git", "skill-feedback.md") };
+function spawnAsync(cmd, args, opts) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { ...opts, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    const timer = opts.timeout ? setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+    }, opts.timeout) : null;
+    child.stdout.on("data", (d) => { stdout += d; });
+    child.stderr.on("data", (d) => { stderr += d; });
+    child.on("error", (error) => {
+      if (timer) clearTimeout(timer);
+      resolve({ status: null, stdout, stderr, error });
+    });
+    child.on("close", (status) => {
+      if (timer) clearTimeout(timer);
+      resolve({ status, stdout, stderr,
+        error: timedOut ? new Error(`timeout after ${opts.timeout}ms`) : null });
+    });
+  });
 }
 
-function runClaude(dir, prompt, config) {
+async function runAgy(dir, prompt, config) {
+  const args = ["-p", prompt, "--output-format", "json",
+    "--dangerously-skip-permissions", "--no-server"];
+  if (config.model) args.push("--model", config.model);
+  if (config.effort) args.push("--effort", config.effort);
+  const r = await spawnAsync("agy", args, { cwd: dir, timeout: 20 * 60_000 });
+  if (r.status !== 0) {
+    return { error: [r.error?.message, r.stderr, r.stdout]
+      .filter(Boolean).join("\n") || "agy failed" };
+  }
+  const line = (r.stdout ?? "").trim().split("\n").filter(Boolean).at(-1) ?? "";
+  let json;
+  try {
+    json = JSON.parse(line);
+  } catch (e) {
+    return { error: `agy invalid json: ${e.message}\n${line.slice(0, 500)}` };
+  }
+  if (json.status !== "SUCCESS") {
+    return { error: json.error || `agy status: ${json.status}` };
+  }
+  return { output: json.response ?? "" };
+}
+
+async function runClaude(dir, prompt, config) {
   const args = ["-p", prompt, "--output-format", "json",
     "--setting-sources", "project", "--strict-mcp-config",
     "--permission-mode", "bypassPermissions"];
   if (config.model) args.push("--model", config.model);
   if (config.effort) args.push("--effort", config.effort);
-  const r = spawnSync("claude", args, { cwd: dir, encoding: "utf8",
-    env: env(dir), timeout: 20 * 60_000 });
+  const r = await spawnAsync("claude", args, { cwd: dir, timeout: 20 * 60_000 });
   if (r.status !== 0) return { error: r.stderr || r.stdout || "claude failed" };
   const json = JSON.parse(r.stdout);
   return { output: json.result, cost: json.total_cost_usd };
 }
 
-function runCodex(dir, prompt, config) {
+async function runCodex(dir, prompt, config) {
   // An own CODEX_HOME with only the login: --ignore-user-config still reads
   // the global AGENTS.md.
   const home = join(dir, ".git", "codex-home");
@@ -117,8 +156,7 @@ function runCodex(dir, prompt, config) {
     "auth.json"), join(home, "auth.json"));
   const last = join(dir, ".git", "codex-last.txt");
   // The sandbox keeps `.git/` and `.codex/` read-only, but `drive` writes its
-  // progress file and the skill feedback file to `.git/`, and `dream` writes
-  // its reminder hook to `.codex/`.
+  // progress file to `.git/`, and `dream` writes its reminder hook to `.codex/`.
   mkdirSync(join(dir, ".codex"), { recursive: true });
   const args = ["exec", "--ephemeral",
     "--sandbox", "workspace-write", "--add-dir", join(dir, ".git"),
@@ -128,23 +166,24 @@ function runCodex(dir, prompt, config) {
   if (config.effort) {
     args.splice(1, 0, "-c", `model_reasoning_effort="${config.effort}"`);
   }
-  const r = spawnSync("codex", args, { cwd: dir, encoding: "utf8",
-    env: { ...env(dir), CODEX_HOME: home }, timeout: 20 * 60_000,
-    maxBuffer: 16 * 1024 * 1024 });
+  const r = await spawnAsync("codex", args, { cwd: dir,
+    env: { ...process.env, CODEX_HOME: home }, timeout: 20 * 60_000 });
   writeFileSync(join(dir, ".git", "codex-events.jsonl"), r.stdout ?? "");
   if (r.status !== 0) return { error: [r.error?.message, r.stderr]
     .filter(Boolean).join("\n") || "codex failed" };
   return { output: sh(dir, "cat", [last]) };
 }
 
-export function runSession(dir, prompt, config) {
-  return config.agent === "codex" ? runCodex(dir, prompt, config)
-    : runClaude(dir, prompt, config);
+export async function runSession(dir, prompt, config) {
+  if (config.agent === "agy") return runAgy(dir, prompt, config);
+  if (config.agent === "codex") return runCodex(dir, prompt, config);
+  if (config.agent === "claude") return runClaude(dir, prompt, config);
+  throw new Error(`Unknown eval agent: ${config.agent}`);
 }
 
 export default class SkillAgent {
   constructor(options) {
-    this.config = { agent: "claude", skills: "working",
+    this.config = { agent: "agy", skills: "working",
       ...options.config };
     this.label = options.label;
   }
@@ -162,13 +201,13 @@ export default class SkillAgent {
         "request.txt"), "utf8"),
       before: { workdir: makeProbeWorkdir(name, join(dir, "memory")) },
     }));
-    const result = run(dir, prompt, this.config);
+    const result = await run(dir, prompt, this.config);
     if (!result.error) {
       for (const probe of probes) {
         probe.after = { workdir: makeProbeWorkdir(probe.name,
           join(dir, "memory")) };
         for (const phase of ["before", "after"]) {
-          Object.assign(probe[phase], run(probe[phase].workdir,
+          Object.assign(probe[phase], await run(probe[phase].workdir,
             probe.request, this.config));
           probe[phase].exposure = noteExposure(probe[phase].workdir);
         }

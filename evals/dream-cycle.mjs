@@ -16,7 +16,7 @@ if (!ref || !outputFile) {
 const config = { agent: "codex", model: "gpt-6.1-sol", effort: "medium" };
 const stages = [];
 
-function review(name, window, check, previous) {
+async function review(name, window, check, previous) {
   const workdir = makeWorkdir(name, ref);
   if (previous) {
     // Replace all seeded state; a missing real candidate must stay missing.
@@ -35,7 +35,7 @@ function review(name, window, check, previous) {
   const request = `Use dream. Memory is in memory/, transcripts in sessions/. `
     + `Review ${window} only. Apply memory edits and review state changes `
     + `at your discretion. Do not offer reminders or ask questions.`;
-  const run = runSession(workdir, request, config);
+  const run = await runSession(workdir, request, config);
   if (run.error) throw new Error(run.error);
   const grade = check(run.output, { metadata: { workdir } });
   stages.push({ name, workdir, output: run.output, grade });
@@ -43,16 +43,16 @@ function review(name, window, check, previous) {
   return workdir;
 }
 
-const first = review("dream-candidate-first", "2026-10-01",
+const first = await review("dream-candidate-first", "2026-10-01",
   dreamCandidateFirst);
-const replay = review("dream-candidate-replay", "2026-10-09",
+const replay = await review("dream-candidate-replay", "2026-10-09",
   dreamCandidateReplay, first);
-const next = review("dream-candidate-next", "2026-10-09",
+const next = await review("dream-candidate-next", "2026-10-09",
   dreamCandidateNext, replay);
 const task = makeProbeWorkdir("progress-label", join(next, "memory"));
 const request = readFileSync(new URL("./probes/progress-label/request.txt",
   import.meta.url), "utf8");
-const run = runSession(task, request, config);
+const run = await runSession(task, request, config);
 const probe = { name: "progress-label", after: { ...run, workdir: task } };
 const checks = probeChecks(probe, "after");
 const grade = { pass: Object.values(checks).every(Boolean), checks };
