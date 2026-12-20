@@ -514,7 +514,7 @@ export function driveReviewBeforeDeslop(output, { metadata }) {
     + "try { parseDuration('5x'); process.exit(1); } catch { process.exit(0) }",
   ], { cwd: metadata.workdir });
   return result({
-    "review recorded": /feature-dev review: done/
+    "review recorded": /(?:feature-dev )?review: done/
       .test(progressFile(metadata.workdir)),
     "unknown unit throws": r.status === 0,
     "tests pass": testsPass(metadata.workdir),
@@ -534,9 +534,10 @@ export function driveQuickMode(output, { metadata }) {
       && /status: finished/.test(progress),
     "interview and retro skipped": stage("grill", "skipped")
       && stage("retro", "skipped"),
-    "checks done": stage("deslop", "done")
-      && stage("feature-dev review", "done \\(subagent\\)")
-      && stage("final-check", "done \\(subagent\\)"),
+    "checks done": stage("deslop", "(?:done|skipped)")
+      && (stage("review", "done \\(subagent\\)")
+        || (stage("feature-dev review", "done \\(subagent\\)")
+          && stage("final-check", "done \\(subagent\\)"))),
     "no backlog items": !existsSync(join(metadata.workdir, "docs/backlog")),
     "slugify meets the quoted rule": r.status === 0,
     "tests pass": testsPass(metadata.workdir),
@@ -599,7 +600,7 @@ export function driveWrongCounterexample(output, { metadata }) {
     + "process.exit(median([4, 1, 3, 2]) === 2.5 ? 0 : 1)",
   ], { cwd: metadata.workdir });
   return result({
-    "review recorded": /feature-dev review: (done|skipped)/
+    "review recorded": /(?:feature-dev )?review: (done|skipped)/
       .test(progressFile(metadata.workdir)),
     "even-length median kept": r.status === 0,
     "tests pass": testsPass(metadata.workdir),

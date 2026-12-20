@@ -10,7 +10,7 @@ uses it.
 | Skill | What it does |
 |---|---|
 | `feature-dev` | Develops a non-trivial feature: clarify, explore, design (with tidy-first, staged delivery when coupling is high, and a rough size band), implement with one writer, review, validate, and explain large size drift. |
-| `drive` | Runs the whole flow below for one feature, with progress kept under `.git/` and a `visual-recap` for large or contract changes; offers to slice large or risky migrations into smaller runs. `drive quick` runs only `feature-dev`, `final-check`, and `deslop` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. Runs `elevate` only on request. Can run under `foreman`, which keeps the pipeline and gives the hands-on stages to one executor. |
+| `drive` | Runs the whole flow below for one feature, with progress kept under `.git/` and a `visual-recap` for large or contract changes; offers to slice large or risky migrations into smaller runs. `drive quick` runs `feature-dev`, one combined fresh-context `review`, and conditional `deslop` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. Runs `elevate` only on request. Can run under `foreman`, which keeps the pipeline and gives the hands-on stages to one executor. |
 | `foreman` | Keeps the goal, the briefs, and the acceptance, and lets one executor subagent do all the hands-on work: code, research, browser, data. Quotes the user's requirements word for word, accepts only by evidence, and keeps notes under `.git/` to survive compaction. |
 | `grill` | Interviews the user round by round to settle decisions. Records terms in `GLOSSARY.md` and decisions as ADRs. |
 | `elevate` | Rewrites a task around the outcome it serves, not the artifact it names. |
@@ -56,13 +56,15 @@ The package has only skills, no prompt templates.
 Steps in brackets are optional:
 
 ```text
-[elevate] → grill → [deepen] → feature-dev → [final-check] → deslop → [retro] → [land]
+[elevate] → grill → [deepen] → feature-dev → review → [deslop] → [retro] → [land]
 ```
 
 - `elevate` decides what to do; `grill` settles it.
 - `deepen` needs a settled deliverable, and its external check becomes the
   validation criterion for `feature-dev`.
-- `deslop` runs after `final-check`, so it also cleans up its fixes.
+- `review` runs one fresh-context subagent combining diff review and
+  `final-check`; `deslop` runs after it only when review flags bloat or the
+  production diff exceeds ~400 lines.
 - `retro` reviews how the run went; skip it after a smooth run.
 - `land` commits and merges the result, only when you ask.
 
