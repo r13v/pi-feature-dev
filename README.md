@@ -9,15 +9,13 @@ uses it.
 
 | Skill | What it does |
 |---|---|
-| `feature-dev` | Develops a non-trivial feature: clarify, explore, design (with tidy-first, staged delivery when coupling is high, and a rough size band), implement with one writer, review, validate, and explain large size drift. |
-| `drive` | Runs the whole flow below for one feature, with progress kept under `.git/` and a `visual-recap` for large or contract changes; offers to slice large or risky migrations into smaller runs. `drive quick` runs `feature-dev`, one combined fresh-context `review`, and conditional `deslop` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. Runs `elevate` only on request. Can run under `foreman`, which keeps the pipeline and gives the hands-on stages to one executor. |
-| `foreman` | Keeps the goal, the briefs, and the acceptance, and lets one executor subagent do all the hands-on work: code, research, browser, data. Quotes the user's requirements word for word, accepts only by evidence, and keeps notes under `.git/` to survive compaction. |
+| `feature-dev` | Develops a non-trivial feature: clarify, explore, design (with tidy-first and staged delivery when coupling is high), implement with one writer, review, and validate. |
+| `drive` | Runs the lean flow below for one feature, with progress kept under `.git/`: optional `grill` and `deepen`, `feature-dev`, one combined fresh-context `review` (diff review + `final-check`), and conditional `deslop` when bloat is flagged or the diff is large. `drive quick` skips `grill` and `deepen` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. |
 | `grill` | Interviews the user round by round to settle decisions. Records terms in `GLOSSARY.md` and decisions as ADRs. |
 | `elevate` | Rewrites a task around the outcome it serves, not the artifact it names. |
 | `deepen` | Rewrites a task into the version a top professional would do, with the same goal and deliverable. |
 | `final-check` | Asks what we missed, and what to check or fix. |
 | `deslop` | Audits or removes test, verification, fallback, and comment bloat. |
-| `retro` | Proposes changes to the agent's environment from the friction of a session or a `drive` run, including host guardrails such as deny rules and hooks. |
 | `land` | Commits validated changes (splitting structural from behavioral commits), opens a pull or merge request (offering a separate first PR for large structural prep), and gets CI green; merges, checks the deploy, and updates the ticket when asked. |
 | `catch-up` | Brings you back into an old task: checks against the live forge and the default branch whether the work is still needed, then drops it (closes its own requests, notifies a teammate, cleans up by recorded handle) or rebases it and gives a 15-second summary with one next step. |
 | `dream` | Reviews the agent's memory against past sessions, code, and git. |
@@ -43,7 +41,6 @@ pi -e ~/Projects/pi-feature-dev        # for one run only
 /skill:drive Add usage-based billing to the invoices service.
 /skill:drive quick Add a CSV export to the reports page.
 /skill:drive docs/backlog/export-ignores-time-zone.md
-/skill:foreman Audit the checkout flow in the browser and fix what breaks.
 /skill:deslop audit the current branch for test, verification, and fallback bloat.
 /skill:backlog Add: the CSV export ignores the account time zone.
 /skill:ste Rewrite this error message so another agent can parse it reliably.
@@ -56,33 +53,32 @@ The package has only skills, no prompt templates.
 Steps in brackets are optional:
 
 ```text
-[elevate] → grill → [deepen] → feature-dev → review → [deslop] → [retro] → [land]
+[grill] → [deepen] → feature-dev → review → [deslop] → [land]
 ```
 
-- `elevate` decides what to do; `grill` settles it.
-- `deepen` needs a settled deliverable, and its external check becomes the
-  validation criterion for `feature-dev`.
+- `grill` settles requirements, trade-offs, and domain terms.
+- `deepen` runs only when a premise needs raw-data verification or an
+  acceptance criterion lacks a concrete check.
 - `review` runs one fresh-context subagent combining diff review and
   `final-check`; `deslop` runs after it only when review flags bloat or the
   production diff exceeds ~400 lines.
-- `retro` reviews how the run went; skip it after a smooth run.
 - `land` commits and merges the result, only when you ask.
 
-`drive` runs this flow, and runs `land` after it when you ask. It selects the
-optional stages by the rules in `skills/drive/SKILL.md`.
+`drive` runs this flow, and runs `land` after it when you ask. Standalone
+skills (`elevate`, `backlog`, `visual-recap`, `ste`, `model-check`, `catch-up`,
+`dream`) run on demand when invoked directly.
 
 ## Credits
 
 - [umputun/cc-thingz](https://github.com/umputun/cc-thingz)
 - [anthropics/claude-code feature-dev plugin](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/feature-dev)
-- [mattpocock/skills grilling, domain-modeling, and retro skills](https://github.com/mattpocock/skills)
+- [mattpocock/skills grilling and domain-modeling skills](https://github.com/mattpocock/skills)
 - [MrZoyo/deslop-GPT](https://github.com/MrZoyo/deslop-GPT/tree/main/skills/deslop)
 - [danyuchn/asd-ste100-skill](https://github.com/danyuchn/asd-ste100-skill)
 - [AminBlg/SimpleEnglish](https://github.com/AminBlg/SimpleEnglish/tree/main/skills/simple-english)
 - [Felix Rieseberg, How to Be More Ambitious](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/)
 - [kentcdodds/kcd-skills visual-recap](https://github.com/kentcdodds/kcd-skills/tree/main/skills/visual-recap),
   MIT License, Copyright (c) 2026 Kent C. Dodds
-- [AI Dev Live 26 foreman skill](https://grably.tech/library/ai-dev-live-26/assets/skills/foreman.zip)
 - [backnotprop/pstack statechart](https://github.com/backnotprop/pstack/tree/main/skills/statechart),
   MIT License, Copyright (c) 2026 Lauren Tan
 - [t3dotgg/tstack catch-up](https://github.com/t3dotgg/tstack/tree/main/skills/catch-up),

@@ -12,8 +12,7 @@ progress file of `drive`, walk each path of a run to `status: finished`:
 - a stage that the user or a rule skips;
 - a run that continues from an active progress file, including a file that
   an older version of `drive` wrote;
-- the second pass for the "do now" ideas;
-- an empty input, such as an empty section or a stage with no result.
+- an empty input, such as a stage with no result.
 
 Each path must reach `status: finished`, and each entry value that one skill
 writes must be a value that the other skills accept.

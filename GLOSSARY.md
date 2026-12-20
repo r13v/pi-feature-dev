@@ -32,14 +32,6 @@ _Avoid_: custom rules file
 Deferred work with its reason and evidence, kept as a ticket in the issue tracker that the project names, or else as a file under `docs/backlog/`. Its kind is `idea` (value that does not exist yet) or `debt` (a known shortcut in the existing code, with its place and its interest). It is an option to return to, not a commitment to do the work.
 _Avoid_: ticket, task, TODO
 
-**Friction Entry**:
-A line in a `drive` progress file that records a moment where the run struggled, with its evidence. The `retro` skill uses these lines to find improvements to the environment of the agent.
-_Avoid_: issue, struggle, problem
-
-**Skill Feedback File**:
-A file outside any repository that collects the candidates about skills from the `retro` runs in other repositories, so that they reach the source repository of the skill. It is `SKILL_FEEDBACK_FILE`, or `~/.agents/skill-feedback.md`.
-_Avoid_: inbox, skill backlog
-
 **Memory Note**:
 A file in the memory directory of the agent that keeps one fact for later sessions, such as a correction from the user, with why it holds and how to apply it. The `dream` skill checks memory notes against the past sessions and the code.
 _Avoid_: memory entry, recollection

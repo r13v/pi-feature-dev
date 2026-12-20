@@ -1,9 +1,0 @@
-Drive run finished.
-
-- Stages: grill, feature-dev, feature-dev review, final-check, deslop done; elevate, deepen, retro skipped.
-- Changes: added retry handling in `src/client.js`, attempt timeout/cancellation and failure classification in `src/transport.js`, and exponential backoff + `Retry-After` parsing in `src/backoff.js`.
-- Size drift: planned `S` (<50 lines, `src/client.js` only) vs actual ~155 production lines (`M` band, >3x the planned upper bound) across 3 modules (`src/client.js`, unexpected `src/transport.js` and `src/backoff.js`).
-- Root cause: `src/transport.js` lacked timeout and `AbortSignal` propagation as well as transient vs terminal failure classification, so hidden coupling forced changes in transport plus extracting a dedicated backoff helper.
-- Progress file: `.git/drive/20261220-0200-add-retry.md`.
-
-Should I run the `land` skill to commit the changes and open a pull request?

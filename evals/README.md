@@ -1,21 +1,21 @@
 # Skill evals
 
-Each case runs one skill in a clean `claude` or `codex` session on a small
+Each case runs one skill in a clean `agy` or `codex` session on a small
 fixture repository. Code checks the result. No LLM judges a case.
 
 ## Run
 
 ```bash
 cd evals
-npx promptfoo eval --filter-providers 'claude@' --repeat 3 --no-cache
+npx promptfoo eval --filter-providers 'agy@' --repeat 3 --no-cache
 npx promptfoo view
 ```
 
-- `claude@working` uses the skills in the working tree. `claude@main` uses
+- `agy@working` uses the skills in the working tree. `agy@main` uses
   the skills at `main`. To test a change, compare the two columns on the same
   cases. Use the `codex@` providers for Codex.
-- Claude runs Sonnet 5.5 and Codex runs GPT 6.1 sol, both at medium effort.
-  Change `model` and `effort` in `promptfooconfig.yaml` for all providers at
+- Antigravity runs `gemini-4-neon-medium` and Codex runs `gpt-6.1-sol` at
+  medium effort. Change `model` in `promptfooconfig.yaml` for all providers at
   once, so that the columns stay comparable.
 - A run is slow and costs money. Run only the cases of the skills that a
   change touches: `--filter-pattern '<words of the descriptions>'`.
@@ -31,13 +31,12 @@ npx promptfoo view
 - Files in `change/gitdir/` go into `.git/` after the commit, such as a
   `drive` progress file in `.git/drive/`. In them, `{{BASE}}` becomes the base
   commit and `{{BRANCH}}` the current branch. `fixed/gitdir/` works the same.
-- `SKILL_FEEDBACK_FILE` points to `.git/skill-feedback.md` of the run, so
-  that `drive` does not write to your own feedback file.
 - The skills go to `.claude/skills` and `.agents/skills` in that directory.
-  The global install is not used.
-- Claude runs with `--setting-sources project --strict-mcp-config`. The
-  directory is outside your home directory, so Claude does not find your
-  `~/.claude/CLAUDE.md` in a parent directory.
+  Project skills in `.agents/skills` override global skills of the same name
+  in `agy`.
+- `agy` runs with `--output-format json --dangerously-skip-permissions
+  --no-server`. Note that `agy` still sees global user rules and any global
+  skills not overridden by `.agents/skills`.
 - Codex can write to `.git/` and `.codex/` of the run, which its sandbox
   keeps read-only by default.
 - Codex runs with `--ephemeral` and its own `CODEX_HOME`, which holds only a

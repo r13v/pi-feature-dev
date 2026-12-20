@@ -1,7 +1,0 @@
-{
-  "name": "parser-demo",
-  "type": "module",
-  "scripts": {
-    "test": "node --test"
-  }
-}
