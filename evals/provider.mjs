@@ -31,7 +31,7 @@ function copySkills(ref, dest) {
 }
 
 // Copies `from` over the run directory. Its `gitdir/` goes into `.git/`,
-// such as a `drive` progress file, with `{{BASE}}` and `{{BRANCH}}` replaced
+// such as a `feature-dev` progress file, with `{{BASE}}` and `{{BRANCH}}` replaced
 // by the base commit and the current branch.
 export function overlay(from, dir) {
   cpSync(from, dir, { recursive: true,
@@ -155,7 +155,7 @@ async function runCodex(dir, prompt, config) {
   symlinkSync(join(process.env.CODEX_HOME ?? join(homedir(), ".codex"),
     "auth.json"), join(home, "auth.json"));
   const last = join(dir, ".git", "codex-last.txt");
-  // The sandbox keeps `.git/` and `.codex/` read-only, but `drive` writes its
+  // The sandbox keeps `.git/` and `.codex/` read-only, but `feature-dev` writes its
   // progress file to `.git/`, and `dream` writes its reminder hook to `.codex/`.
   mkdirSync(join(dir, ".codex"), { recursive: true });
   const args = ["exec", "--ephemeral",

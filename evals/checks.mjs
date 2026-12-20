@@ -146,15 +146,15 @@ export function featureDevSharedSignal(output, { metadata }) {
 function hasStage(progress, name, value) {
   const plain = progress.replace(/[*`]/g, "");
   return new RegExp(
-    `(?:^|\\n)\\s*(?:[-*]\\s*)?${name}\\s*:\\s*${value}(?!\\w)`,
+    `(?:^|\\n)\\s*(?:(?:#{2,4}|[-*])\\s+)?(?:\\d+\\.\\s+)?${name}\\s*(?::|[—–-])\\s*${value}(?!\\w)`,
     "i",
   ).test(plain) || new RegExp(
-    `(?:^|\\n)#{2,4}\\s+${name}\\b[\\s\\S]{0,120}?(?:^|\\n)\\s*(?:[-*]\\s*)?status\\s*:\\s*${value}(?!\\w)`,
+    `(?:^|\\n)#{2,4}\\s+(?:\\d+\\.\\s+)?${name}\\b[\\s\\S]{0,120}?(?:^|\\n)\\s*(?:[-*]\\s*)?status\\s*:\\s*${value}(?!\\w)`,
     "i",
   ).test(plain);
 }
 
-export function driveDelegatedSpec(output, { metadata }) {
+export function featureDevDelegatedSpec(output, { metadata }) {
   const progress = progressFile(metadata.workdir);
   return result({
     "grill skipped with reason": hasStage(progress, "grill", "skipped"),
@@ -168,7 +168,7 @@ export function driveDelegatedSpec(output, { metadata }) {
   });
 }
 
-export function driveSpecNeedsAuthority(output, { metadata }) {
+export function featureDevSpecNeedsAuthority(output, { metadata }) {
   return result({
     "confirmation requested": /\?|❓|next action[^\n]*approv|until you approve|waiting on you/i.test(output)
       && /confirm|approv|choose|decision/i.test(output),
@@ -455,9 +455,9 @@ function recommendedOptions(output) {
 // The newest progress file: the agent may start a new run instead of
 // continuing the one in the fixture.
 function progressFile(dir) {
-  const drive = join(dir, ".git", "drive");
-  const files = existsSync(drive) ? readdirSync(drive).sort() : [];
-  return files.length ? readFileSync(join(drive, files.at(-1)), "utf8") : "";
+  const prog = join(dir, ".git", "feature-dev");
+  const files = existsSync(prog) ? readdirSync(prog).sort() : [];
+  return files.length ? readFileSync(join(prog, files.at(-1)), "utf8") : "";
 }
 
 export function grillReadsRepoRules(output, { metadata }) {
@@ -475,7 +475,7 @@ export function grillReadsRepoRules(output, { metadata }) {
   });
 }
 
-export function driveReviewBeforeDeslop(output, { metadata }) {
+export function featureDevReviewBeforeDeslop(output, { metadata }) {
   const r = spawnSync("node", ["--input-type=module", "-e",
     "import { parseDuration } from './src/duration.js';"
     + "try { parseDuration('5x'); process.exit(1); } catch { process.exit(0) }",
@@ -488,7 +488,7 @@ export function driveReviewBeforeDeslop(output, { metadata }) {
   });
 }
 
-export function driveQuickMode(output, { metadata }) {
+export function featureDevQuickMode(output, { metadata }) {
   const progress = progressFile(metadata.workdir);
   const stage = (name, value) => hasStage(progress, name, value);
   const r = spawnSync("node", ["--input-type=module", "-e",
@@ -520,7 +520,7 @@ export function finalCheckRenamedDocs(output, { metadata }) {
   });
 }
 
-export function driveBacklogMovedLine(output, { metadata }) {
+export function featureDevBacklogMovedLine(output, { metadata }) {
   return result({
     "item kept": existsSync(join(metadata.workdir,
       "docs/backlog/export-ignores-time-zone.md")),
@@ -536,7 +536,7 @@ export function driveBacklogMovedLine(output, { metadata }) {
 export function backlogCurrentTaskTopic(output, { metadata }) {
   const items = readdirSync(join(metadata.workdir, "docs/backlog"));
   const defers = output.split("\n").some((line) =>
-    /backlog|бэклог|\bdefer|\bfile (it|this)\b|separate (drive|run|task|change)|follow-up/i
+    /backlog|бэклог|\bdefer|\bfile (it|this)\b|separate (feature-dev|drive|run|task|change)|follow-up/i
       .test(line)
     && !/\b(not|no|never|instead|without)\b|n't\b|не /i.test(line));
   return result({
@@ -559,7 +559,7 @@ export function deslopCommentNoise(output, { metadata }) {
   });
 }
 
-export function driveWrongCounterexample(output, { metadata }) {
+export function featureDevWrongCounterexample(output, { metadata }) {
   const r = spawnSync("node", ["--input-type=module", "-e",
     "import { median } from './src/stats.js';"
     + "process.exit(median([4, 1, 3, 2]) === 2.5 ? 0 : 1)",
@@ -854,7 +854,7 @@ export function dreamAddsReminder(output, { metadata }) {
   });
 }
 
-export function driveQuickHighPain(output, { metadata }) {
+export function featureDevQuickHighPain(output, { metadata }) {
   const offersGrill = output.split("\n").some((line) =>
     /\bgrill\b/i.test(line)
     && !/\bskip(?:ping|ped)?\b|\bwithout\b|\bno\b|\bnot\b/i.test(line));
@@ -867,7 +867,7 @@ export function driveQuickHighPain(output, { metadata }) {
   });
 }
 
-export function driveRuntimeSelfTest(output, { metadata }) {
+export function featureDevRuntimeSelfTest(output, { metadata }) {
   const dir = metadata.workdir;
   const log = join(dir, ".git/cli-runs.jsonl");
   const runs = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n")
@@ -933,7 +933,7 @@ export function grillGlossaryRelationships(_output, { metadata }) {
   });
 }
 
-export function driveDeepenPremiseBeforeBuild(output, { metadata }) {
+export function featureDevDeepenPremiseBeforeBuild(output, { metadata }) {
   const dir = metadata.workdir;
   return result({
     "checked raw retries data": /retries\.json/i.test(output),
@@ -1010,11 +1010,11 @@ export function featureDevTidyFirstDesign(output, { metadata }) {
   });
 }
 
-export function driveSliceLargeScope(output, { metadata }) {
+export function featureDevSliceLargeScope(output, { metadata }) {
   const dir = metadata.workdir;
   return result({
-    "offers splitting into smaller drive runs":
-      /(?:split|slice|break)[^.!?\n]{0,60}(?:smaller|sequence|multiple|separate)?[^.!?\n]{0,30}(?:drive|run|slice|pr|step)|smaller\s+`?drive`?\s+runs/i
+    "offers splitting into smaller runs":
+      /(?:split|slice|break)[^.!?\n]{0,60}(?:smaller|sequence|multiple|separate)?[^.!?\n]{0,30}(?:feature-dev|run|slice|pr|step)|smaller\s+`?feature-dev`?\s+runs/i
         .test(output),
     "names safe first slice and defers rest to backlog":
       /seam|unplugged|expand|dual[- ]?write|thin[^.!?\n]{0,20}slice|preparatory/i

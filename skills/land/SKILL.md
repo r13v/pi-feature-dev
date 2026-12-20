@@ -26,10 +26,10 @@ so and offer `final-check` first.
   extracting a seam, or an expand step) and behavioral changes, split them into
   separate commits—structure before behavior—instead of mixing reversible
   cleanup with irreversible behavior in one diff.
-- Do not commit secrets or local settings. Under `drive`, the changes of the
-  task are the changes that its section "Changes of the task" defines.
-  Otherwise, list the files to commit, and ask when a file is not clearly
-  part of the task.
+- Do not commit secrets or local settings. Under `feature-dev`, the changes of
+  the task are all working-tree changes since `start_commit` plus untracked
+  non-ignored files. Otherwise, list the files to commit, and ask when a file
+  is not clearly part of the task.
 - Push only when the user asks for a push or a later step.
 
 ## 2. Pull or merge request

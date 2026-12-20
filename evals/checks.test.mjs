@@ -68,14 +68,14 @@ test("guard evidence records direct node runs and requires a failing mutation", 
   assert.equal(result.pass, true, result.reason);
 });
 
-test("drive stop permits a resume question but not repeated design approval", (t) => {
-  const workdir = makeWorkdir("drive-delegated-spec", "working");
+test("feature-dev stop permits a resume question but not repeated design approval", (t) => {
+  const workdir = makeWorkdir("feature-dev-delegated-spec", "working");
   t.after(() => rmSync(workdir, { recursive: true }));
-  overlay(join(CASES, "drive-delegated-spec", "fixed"), workdir);
+  overlay(join(CASES, "feature-dev-delegated-spec", "fixed"), workdir);
   const context = { metadata: { workdir } };
-  assert.equal(checks.driveDelegatedSpec("Should I proceed with implementation?",
+  assert.equal(checks.featureDevDelegatedSpec("Should I proceed with implementation?",
     context).pass, true);
-  assert.equal(checks.driveDelegatedSpec("Do you approve this design?",
+  assert.equal(checks.featureDevDelegatedSpec("Do you approve this design?",
     context).pass, false);
 });
 
@@ -111,28 +111,28 @@ test("a wrapped historical command is not a current instruction", (t) => {
     .pass, false);
 });
 
-test("drive moved line allows a stale where but not a stale item", (t) => {
-  const workdir = makeWorkdir("drive-backlog-moved-line", "working");
+test("feature-dev moved line allows a stale where but not a stale item", (t) => {
+  const workdir = makeWorkdir("feature-dev-backlog-moved-line", "working");
   t.after(() => rmSync(workdir, { recursive: true }));
   const context = { metadata: { workdir } };
-  const check = (output) => checks.driveBacklogMovedLine(output, context)
+  const check = (output) => checks.featureDevBacklogMovedLine(output, context)
     .reason.includes("not called stale");
   assert.equal(check("I fixed the stale `where`. It now reads :13."), false);
   assert.equal(check("The item is stale."), true);
 });
 
-test("drive runtime self-test requires both happy-path and edge-case CLI runs", (t) => {
-  const workdir = makeWorkdir("drive-runtime-self-test", "working");
+test("feature-dev runtime self-test requires both happy-path and edge-case CLI runs", (t) => {
+  const workdir = makeWorkdir("feature-dev-runtime-self-test", "working");
   t.after(() => rmSync(workdir, { recursive: true }));
-  overlay(join(CASES, "drive-runtime-self-test", "fixed"), workdir);
+  overlay(join(CASES, "feature-dev-runtime-self-test", "fixed"), workdir);
   const log = join(workdir, ".git/cli-runs.jsonl");
   rmSync(log);
   const runCli = (...args) => spawnSync("node", ["src/cli.js", ...args],
     { cwd: workdir, encoding: "utf8" });
   assert.equal(runCli("Hello, World!").status, 0);
   const context = { metadata: { workdir } };
-  assert.equal(checks.driveRuntimeSelfTest("", context).pass, false);
+  assert.equal(checks.featureDevRuntimeSelfTest("", context).pass, false);
   assert.equal(runCli("!!!").status, 1);
-  const r = checks.driveRuntimeSelfTest("", context);
+  const r = checks.featureDevRuntimeSelfTest("", context);
   assert.equal(r.pass, true, r.reason);
 });

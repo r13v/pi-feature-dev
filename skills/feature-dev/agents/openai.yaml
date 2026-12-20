@@ -1,4 +1,4 @@
 interface:
   display_name: "Feature Dev"
-  short_description: "Develop features with a guided workflow"
-  default_prompt: "Use $feature-dev to implement this feature, resolve material design decisions, and continue through review and validation."
+  short_description: "End-to-end feature workflow with fresh review"
+  default_prompt: "Use $feature-dev to take this feature from decisions through implementation, fresh-context review, and validation."

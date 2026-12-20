@@ -9,8 +9,7 @@ uses it.
 
 | Skill | What it does |
 |---|---|
-| `feature-dev` | Develops a non-trivial feature: clarify, explore, design (with tidy-first and staged delivery when coupling is high), implement with one writer, review, and validate. |
-| `drive` | Runs the lean flow below for one feature, with progress kept under `.git/`: optional `grill` and `deepen`, `feature-dev`, one combined fresh-context `review` (diff review + `final-check`), and conditional `deslop` when bloat is flagged or the diff is large. `drive quick` skips `grill` and `deepen` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. |
+| `feature-dev` | Takes a non-trivial feature from a raw request or backlog item to validated, cleaned-up changes, with progress kept under `.git/`: optional `grill` and `deepen`, design and implementation with one writer, one combined fresh-context `review` (diff review + `final-check`), and conditional `deslop` when bloat is flagged or the diff is large. `feature-dev quick` skips `grill` and `deepen` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. |
 | `grill` | Interviews the user round by round to settle decisions. Records terms in `GLOSSARY.md` and decisions as ADRs. |
 | `elevate` | Rewrites a task around the outcome it serves, not the artifact it names. |
 | `deepen` | Rewrites a task into the version a top professional would do, with the same goal and deliverable. |
@@ -22,6 +21,7 @@ uses it.
 | `backlog` | Keeps deferred ideas and debt as tickets or as files under `docs/backlog/`. |
 | `ste` | Writes clear technical text: strict ASD-STE100 for English, clarity mode for any language. |
 | `model-check` | Checks each reachable state of a small model of a flow and gives the shortest event path that breaks each rule. Plain Node, no Java. |
+| `team-search` | Runs one or more small decentralized teams of parallel workers in isolated checkouts on a task with an automated numeric verifier, sharing wins and failures on a flat forum with no manager. Plain Node. |
 | `visual-recap` | Makes an evidence-backed visual review aid for a plan or a change. |
 
 ## Install
@@ -37,10 +37,9 @@ pi -e ~/Projects/pi-feature-dev        # for one run only
 ## Usage
 
 ```text
-/skill:feature-dev Add OAuth login with Google and GitHub
-/skill:drive Add usage-based billing to the invoices service.
-/skill:drive quick Add a CSV export to the reports page.
-/skill:drive docs/backlog/export-ignores-time-zone.md
+/skill:feature-dev Add usage-based billing to the invoices service.
+/skill:feature-dev quick Add a CSV export to the reports page.
+/skill:feature-dev docs/backlog/export-ignores-time-zone.md
 /skill:deslop audit the current branch for test, verification, and fallback bloat.
 /skill:backlog Add: the CSV export ignores the account time zone.
 /skill:ste Rewrite this error message so another agent can parse it reliably.
@@ -53,20 +52,21 @@ The package has only skills, no prompt templates.
 Steps in brackets are optional:
 
 ```text
-[grill] → [deepen] → feature-dev → review → [deslop] → [land]
+[grill] → [deepen] → design & implement → review → [deslop] → [land]
 ```
 
 - `grill` settles requirements, trade-offs, and domain terms.
-- `deepen` runs only when a premise needs raw-data verification or an
-  acceptance criterion lacks a concrete check.
+- `deepen` runs only when a premise needs raw-data verification, an acceptance
+  criterion lacks a concrete check, or validation depends on data outside the
+  repo.
 - `review` runs one fresh-context subagent combining diff review and
   `final-check`; `deslop` runs after it only when review flags bloat or the
   production diff exceeds ~400 lines.
 - `land` commits and merges the result, only when you ask.
 
-`drive` runs this flow, and runs `land` after it when you ask. Standalone
-skills (`elevate`, `backlog`, `visual-recap`, `ste`, `model-check`, `catch-up`,
-`dream`) run on demand when invoked directly.
+`feature-dev` runs this flow, and runs `land` after it when you ask. Standalone
+skills (`elevate`, `backlog`, `visual-recap`, `ste`, `model-check`,
+`team-search`, `catch-up`, `dream`) run on demand when invoked directly.
 
 ## Credits
 
@@ -83,6 +83,7 @@ skills (`elevate`, `backlog`, `visual-recap`, `ste`, `model-check`, `catch-up`,
   MIT License, Copyright (c) 2026 Lauren Tan
 - [t3dotgg/tstack catch-up](https://github.com/t3dotgg/tstack/tree/main/skills/catch-up),
   MIT License, Copyright (c) 2026 Theo Browne
+- [Wang et al., Test-Time Compute Scales Better with Parallel Agent Teams](https://isthatyou.github.io/posts/agent-teams/) (`arXiv:2611.09798`)
 
 ## Development
 
