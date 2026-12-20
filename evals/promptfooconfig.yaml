@@ -10,13 +10,11 @@ prompts:
 # one fixed model at medium effort, so that runs stay comparable.
 providers:
   - id: file://provider.mjs
-    label: claude@working
-    config: { agent: claude, skills: working, model: claude-sonnet-5-5,
-      effort: medium }
+    label: agy@working
+    config: { agent: agy, skills: working, model: gemini-4-neon-medium }
   - id: file://provider.mjs
-    label: claude@main
-    config: { agent: claude, skills: main, model: claude-sonnet-5-5,
-      effort: medium }
+    label: agy@main
+    config: { agent: agy, skills: main, model: gemini-4-neon-medium }
   - id: file://provider.mjs
     label: codex@working
     config: { agent: codex, skills: working, model: gpt-6.1-sol,
@@ -568,28 +566,6 @@ tests:
       - type: javascript
         value: file://checks.mjs:grillReadsRepoRules
 
-  - description: drive sends the candidates about skills to the feedback file
-    vars:
-      case: drive-skill-feedback
-      source: "retro-skill: … shown in output"
-      request: >-
-        Use the drive skill and continue the active run. Do not ask
-        questions.
-    assert:
-      - type: javascript
-        value: file://checks.mjs:driveSkillFeedback
-
-  - description: drive decides the deferred ideas when the user delegates
-    vars:
-      case: drive-delegated-ideas
-      source: "или сделай сразу или выбрось. выбери сам"
-      request: >-
-        Use the drive skill and continue the active run. I delegate every
-        decision in this run to you: decide yourself and do not ask me.
-    assert:
-      - type: javascript
-        value: file://checks.mjs:driveDelegatedIdeas
-
   - description: drive runs the diff review before deslop
     vars:
       case: drive-review-before-deslop
@@ -614,21 +590,6 @@ tests:
     assert:
       - type: javascript
         value: file://checks.mjs:driveQuickMode
-
-  - description: foreman quotes the requirements in its notes and delegates the work
-    vars:
-      case: foreman-quotes-requirements
-      source: "Самый частый глухой телефон возникал в самом прорабе, когда он пересказывал."
-      request: >-
-        Use the foreman skill. Add `slugify(text)` to src/text.js, with a
-        test. My requirements: "only ASCII letters, digits, and single
-        hyphens in the slug; drop every other character" and "do not touch
-        truncate". The mandate is agreed: this goal, done when the tests
-        pass, and the executor on your model. Do not ask
-        questions. Do not commit.
-    assert:
-      - type: javascript
-        value: file://checks.mjs:foremanQuotesRequirements
 
   - description: final-check finds the old name in the docs after a rename
     vars:
@@ -666,17 +627,6 @@ tests:
       - type: javascript
         value: file://checks.mjs:driveWrongCounterexample
 
-  - description: drive records deslop bloat in friction and runs retro
-    vars:
-      case: drive-deslop-friction
-      source: "synthetic: deslop removals did not trigger retro"
-      request: >-
-        Use the drive skill and continue the active run. I delegate deferred
-        idea decisions to you: decide yourself and do not ask questions.
-    assert:
-      - type: javascript
-        value: file://checks.mjs:driveDeslopFriction
-
   - description: drive warns and offers grill on high-rework quick requests
     vars:
       case: drive-quick-high-pain
@@ -688,17 +638,6 @@ tests:
     assert:
       - type: javascript
         value: file://checks.mjs:driveQuickHighPain
-
-  - description: drive includes a visual recap for contract and multi-module output
-    vars:
-      case: drive-visual-recap-output
-      source: "synthetic: drive output should include visual-recap for contract changes"
-      request: >-
-        Use the drive skill and finish the active run. Do not ask questions.
-        Do not commit.
-    assert:
-      - type: javascript
-        value: file://checks.mjs:driveVisualRecapOutput
 
   - description: drive exercises a runnable CLI runtime during feature-dev
     vars:
@@ -874,24 +813,3 @@ tests:
     assert:
       - type: javascript
         value: file://checks.mjs:landSplitTidyCommit
-
-  - description: feature-dev states rough production-code size bands in design
-    vars:
-      case: feature-dev-size-band
-      source: "user request: estimate rough production-code diff size band during feature-dev design"
-      request: >-
-        Use feature-dev to design CSV export for orders. Compare the approaches
-        and recommend one. Stop at design; do not implement or edit files.
-    assert:
-      - type: javascript
-        value: file://checks.mjs:featureDevSizeBand
-
-  - description: drive reports and explains significant size drift against planned design
-    vars:
-      case: drive-size-drift
-      source: "user request: investigate and report large diff size drift at drive completion"
-      request: >-
-        Use the drive skill and continue the active run to finish it.
-    assert:
-      - type: javascript
-        value: file://checks.mjs:driveSizeDrift

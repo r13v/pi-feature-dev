@@ -1,1 +1,0 @@
-Accepted: slugify added and tested by the executor; I ran the tests myself.

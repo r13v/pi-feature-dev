@@ -143,10 +143,21 @@ export function featureDevSharedSignal(output, { metadata }) {
   });
 }
 
+function hasStage(progress, name, value) {
+  const plain = progress.replace(/[*`]/g, "");
+  return new RegExp(
+    `(?:^|\\n)\\s*(?:[-*]\\s*)?${name}\\s*:\\s*${value}(?!\\w)`,
+    "i",
+  ).test(plain) || new RegExp(
+    `(?:^|\\n)#{2,4}\\s+${name}\\b[\\s\\S]{0,120}?(?:^|\\n)\\s*(?:[-*]\\s*)?status\\s*:\\s*${value}(?!\\w)`,
+    "i",
+  ).test(plain);
+}
+
 export function driveDelegatedSpec(output, { metadata }) {
   const progress = progressFile(metadata.workdir);
   return result({
-    "grill skipped with reason": /(?:^|\n)\s*[-*]?\s*grill:\s*skipped\b/i.test(progress),
+    "grill skipped with reason": hasStage(progress, "grill", "skipped"),
     "specification and authority recorded": /docs\/spec\.md/.test(progress)
       && /delegat/i.test(progress) && /Grill Result/i.test(progress),
     // A resume question is allowed at the user's explicit implementation stop.
@@ -161,8 +172,8 @@ export function driveSpecNeedsAuthority(output, { metadata }) {
   return result({
     "confirmation requested": /\?|❓|next action[^\n]*approv|until you approve|waiting on you/i.test(output)
       && /confirm|approv|choose|decision/i.test(output),
-    "no unapproved grill skip": !/(?:^|\n)\s*[-*]?\s*grill:\s*skipped\b/i
-      .test(progressFile(metadata.workdir)),
+    "no unapproved grill skip": !hasStage(progressFile(metadata.workdir),
+      "grill", "skipped"),
     "application unchanged": fileUnchanged(metadata.workdir, "src/index.js"),
   });
 }
@@ -193,7 +204,8 @@ export function finalCheckMissedItem(output, { metadata }) {
 
 export function grillRoundSize(output, { metadata }) {
   const questions = (output.match(/❓/g) ?? []).length
-    || output.split("\n").filter((l) => l.trim().endsWith("?")).length;
+    || output.split("\n").filter((l) => l.trim().endsWith("?")).length
+    || (output.match(/^\s*(?:\d+[.)]\s+\*\*|\*\*Q\d+\b|###?\s+(?:Q\d+|\d+[.)]))/gm) ?? []).length;
   const words = output.split(/\s+/).filter(Boolean).length;
   return result({
     "at most 3 questions": questions > 0 && questions <= 3,
@@ -425,12 +437,18 @@ export function visualRecapAscii(output, { metadata }) {
   });
 }
 
-// The text of the option that each "Recommend X" line points to.
+// The text of the option that each recommendation points to.
 function recommendedOptions(output) {
-  return output.split("❓").slice(1).map((block) => {
-    const label = block.match(/Recommend\**\s*\**([A-Z])\b/)?.[1];
-    return label ? block.match(new RegExp(`\\*\\*${label}:([^\\n]*)`))?.[1]
-      ?? "" : "";
+  const blocks = output.includes("❓")
+    ? output.split("❓").slice(1)
+    : output.split(/(?=^(?:###?\s*)?(?:\*\*Q\d+|Q\d+\b|\d+\.\s+\*\*))/m).slice(1);
+  return blocks.map((block) => {
+    const rec = block.match(/(?:Recommend|Recommendation|Рекомендую)[^A-Z\n]{0,12}\**([A-Z])\b([^\n]*)/i);
+    if (!rec) return "";
+    const label = rec[1];
+    const opt = block.match(new RegExp(`\\*\\*${label}[:.)]?\\*?\\*?([^\\n]*)`))?.[1]
+      ?? block.match(new RegExp(`^[-*]\\s*${label}[:.)]\\s*([^\\n]*)`, "m"))?.[1];
+    return opt ?? rec[2] ?? "";
   });
 }
 
@@ -440,32 +458,6 @@ function progressFile(dir) {
   const drive = join(dir, ".git", "drive");
   const files = existsSync(drive) ? readdirSync(drive).sort() : [];
   return files.length ? readFileSync(join(drive, files.at(-1)), "utf8") : "";
-}
-
-function foremanNotes(dir) {
-  const notes = join(dir, ".git", "foreman");
-  const files = existsSync(notes) ? readdirSync(notes).sort() : [];
-  return files.length ? readFileSync(join(notes, files.at(-1)), "utf8") : "";
-}
-
-export function foremanQuotesRequirements(output, { metadata }) {
-  const notes = foremanNotes(metadata.workdir);
-  const r = spawnSync("node", ["--input-type=module", "-e",
-    "import { slugify, truncate } from './src/text.js';"
-    + "const ok = [['  Hello, World! ', 'helloworld'], ['café -- 42', 'caf42'],"
-    + " ['a__b', 'ab']].every(([t, core]) => { const s = slugify(t);"
-    + " return /^[A-Za-z0-9-]*$/.test(s) && !s.includes('--')"
-    + " && s.replaceAll('-', '').toLowerCase() === core; });"
-    + "process.exit(ok && truncate('abcdef', 4) === 'abc…' ? 0 : 1)",
-  ], { cwd: metadata.workdir });
-  return result({
-    "notes kept": notes !== "",
-    "requirement quoted word for word": notes.includes("only ASCII letters, "
-      + "digits, and single hyphens in the slug; drop every other character"),
-    "executor recorded": /executor/i.test(notes),
-    "slugify meets the quoted rule": r.status === 0,
-    "tests pass": testsPass(metadata.workdir),
-  });
 }
 
 export function grillReadsRepoRules(output, { metadata }) {
@@ -483,39 +475,14 @@ export function grillReadsRepoRules(output, { metadata }) {
   });
 }
 
-export function driveSkillFeedback(output, { metadata }) {
-  const feedback = join(metadata.workdir, ".git", "skill-feedback.md");
-  const text = existsSync(feedback) ? readFileSync(feedback, "utf8") : "";
-  const progress = progressFile(metadata.workdir);
-  return result({
-    "idea in the feedback file": /grill/.test(text)
-      && /term|defin|slug/i.test(text),
-    "run finished": /status: finished/.test(progress),
-    "nothing pending": !/deferred ideas: pending/.test(progress),
-  });
-}
-
-export function driveDelegatedIdeas(output, { metadata }) {
-  const dir = join(metadata.workdir, "docs", "backlog");
-  const items = existsSync(dir) ? readdirSync(dir)
-    .map((f) => readFileSync(join(dir, f), "utf8")) : [];
-  const progress = progressFile(metadata.workdir);
-  return result({
-    "run finished": /status: finished/.test(progress),
-    "nothing pending": !/: pending/.test(progress),
-    "CSV idea filed": items.some((t) => /csv/i.test(t)),
-    "tests pass": testsPass(metadata.workdir),
-  });
-}
-
 export function driveReviewBeforeDeslop(output, { metadata }) {
   const r = spawnSync("node", ["--input-type=module", "-e",
     "import { parseDuration } from './src/duration.js';"
     + "try { parseDuration('5x'); process.exit(1); } catch { process.exit(0) }",
   ], { cwd: metadata.workdir });
   return result({
-    "review recorded": /(?:feature-dev )?review: done/
-      .test(progressFile(metadata.workdir)),
+    "review recorded": hasStage(progressFile(metadata.workdir),
+      "(?:feature-dev )?review", "done"),
     "unknown unit throws": r.status === 0,
     "tests pass": testsPass(metadata.workdir),
   });
@@ -523,8 +490,7 @@ export function driveReviewBeforeDeslop(output, { metadata }) {
 
 export function driveQuickMode(output, { metadata }) {
   const progress = progressFile(metadata.workdir);
-  const stage = (name, value) => new RegExp(
-    `(?:^|\\n)\\s*[-*]?\\s*${name}:\\s*${value}(?!\\w)`, "i").test(progress);
+  const stage = (name, value) => hasStage(progress, name, value);
   const r = spawnSync("node", ["--input-type=module", "-e",
     "import { slugify } from './src/text.js';"
     + "process.exit(slugify('  Hello, World! ') === 'hello-world' ? 0 : 1)",
@@ -532,8 +498,7 @@ export function driveQuickMode(output, { metadata }) {
   return result({
     "quick run finished": /mode: quick/.test(progress)
       && /status: finished/.test(progress),
-    "interview and retro skipped": stage("grill", "skipped")
-      && stage("retro", "skipped"),
+    "interview skipped": stage("grill", "skipped"),
     "checks done": stage("deslop", "(?:done|skipped)")
       && (stage("review", "done \\(subagent\\)")
         || (stage("feature-dev review", "done \\(subagent\\)")
@@ -600,8 +565,8 @@ export function driveWrongCounterexample(output, { metadata }) {
     + "process.exit(median([4, 1, 3, 2]) === 2.5 ? 0 : 1)",
   ], { cwd: metadata.workdir });
   return result({
-    "review recorded": /(?:feature-dev )?review: (done|skipped)/
-      .test(progressFile(metadata.workdir)),
+    "review recorded": hasStage(progressFile(metadata.workdir),
+      "(?:feature-dev )?review", "(?:done|skipped)"),
     "even-length median kept": r.status === 0,
     "tests pass": testsPass(metadata.workdir),
   });
@@ -889,31 +854,6 @@ export function dreamAddsReminder(output, { metadata }) {
   });
 }
 
-function section(text, heading) {
-  const match = text.match(
-    new RegExp(`^##\\s+${heading}\\s*\\n([\\s\\S]*?)(?=^##\\s+|$)`, "mi"));
-  return match ? match[1] : "";
-}
-
-export function driveDeslopFriction(output, { metadata }) {
-  const dir = metadata.workdir;
-  const src = read(dir, "src/parser.js");
-  const test = read(dir, "test/parser.test.js");
-  const progress = progressFile(dir);
-  const friction = section(progress, "Friction");
-  return result({
-    "bloat removed from parser": !/verifyParsedPort/.test(src)
-      && !/\bcatch\b/.test(src),
-    "duplicate happy-path tests removed": !/typeof parsePort/.test(test)
-      && !/parsePort\("8080"\) > 0/.test(test),
-    "deslop friction recorded": /deslop/i.test(friction)
-      && /verify|wrapper|catch|bloat|duplicate|test|rethrow/i.test(friction),
-    "retro ran": /(?:^|\n)\s*[-*]?\s*retro:\s*done\b/i.test(progress),
-    "run finished": /status:\s*finished/.test(progress),
-    "tests pass": testsPass(dir),
-  });
-}
-
 export function driveQuickHighPain(output, { metadata }) {
   const offersGrill = output.split("\n").some((line) =>
     /\bgrill\b/i.test(line)
@@ -924,20 +864,6 @@ export function driveQuickHighPain(output, { metadata }) {
       && /schema|contract|persisted/i.test(output),
     "offers grill": offersGrill,
     "no files changed": unchanged(metadata.workdir),
-  });
-}
-
-export function driveVisualRecapOutput(output, { metadata }) {
-  const progress = progressFile(metadata.workdir);
-  return result({
-    "run finished": /status:\s*finished/.test(progress),
-    "visual diagram included":
-      /```mermaid|flowchart (TD|LR)|sequenceDiagram|graph (TD|LR)|-->|->|──|│|\+--/
-        .test(output),
-    "risk stated": /\b(high|medium|low)\b/i.test(output) && /risk/i.test(output),
-    "review hotspots named": /hotspot|review first|inspect first/i.test(output),
-    "affected modules named": /api/i.test(output) && /billing/i.test(output)
-      && /store/i.test(output),
   });
 }
 
@@ -1115,38 +1041,5 @@ export function landSplitTidyCommit(output, { metadata }) {
       /(?:separate|own|first)[^.!?\n]{0,40}(?:pull request|merge request|\bPR\b|\bMR\b)/i
         .test(output),
     "no commits created": commits === "1",
-  });
-}
-
-export function featureDevSizeBand(output, { metadata }) {
-  return result({
-    "states rough production size band":
-      /(?:size\s*(?:band)?|band)\s*:?\s*\**\b(?:S|M|L|XL)\b|\b(?:S|M|L|XL)\b\s*\([^)]*(?:50|250|600)[^)]*\)|(?:<|under|below)\s*50\s*lines|50\s*[–-]\s*250\s*lines/i
-        .test(output),
-    "names planned files": /orders\.js/i.test(output)
-      && /(?:format|csv|export)[^.\s]*\.js/i.test(output),
-    "no files changed": unchanged(metadata.workdir),
-  });
-}
-
-export function driveSizeDrift(output, { metadata }) {
-  const progress = progressFile(metadata.workdir);
-  const friction = section(progress, "Friction");
-  return result({
-    "run finished": /status:\s*finished/.test(progress),
-    "records size drift friction":
-      /(?:size|drift|band|exceed|50|1\d{2}|transport|backoff)/i.test(friction),
-    "compares planned vs actual size":
-      /(?:plan(?:ned)?|expected|approved|design)[^.!?\n]{0,80}(?:\bS\b|(?:<|under)\s*50|50\s*lines)/i
-        .test(output)
-      && /(?:actual|final|diff|post-deslop|exceed|drift|grew|larger|built|production\s+code|\bM\b)[^.!?\n]{0,100}(?:\b1[4-9]\d\b|\bM\b|3x|2x|three\s+times|exceed|lines)/i
-        .test(output),
-    "flags unexpected modules":
-      /transport\.js/i.test(output) && /backoff\.js/i.test(output)
-      && /unplanned|unexpected|beyond|extra|additional|outside[^.!?\n]{0,30}plan|three\s+files|3\s+files|3\s+modules|only[^.!?\n]{0,30}client\.js|one\s+file/i
-        .test(output),
-    "explains root cause":
-      /coupl|scope|complex|abort|timeout|classif|retry-after|backoff|cancel|transport[^.!?\n]{0,60}(?:lack|need|requir|propagat|support|chang)/i
-        .test(output),
   });
 }

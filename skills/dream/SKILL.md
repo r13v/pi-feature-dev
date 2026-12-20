@@ -42,8 +42,8 @@ are the ground truth for what is true now. A note is not evidence.
      agent on what the note already says. Check the cause: if the transcript
      shows the note was not loaded, improve its name or index cue; if it was
      loaded but applied outside its scope, clarify the condition or exception;
-     if it was loaded and applicable but the action was skipped, give the
-     candidate to `retro` as a check or hook. If exposure is unknown, say so;
+     if it was loaded and applicable but the action was skipped, propose an
+     automated check or hook for the repository. If exposure is unknown, say so;
      a repeated correction alone does not show which cause applies;
    - *wrong*: the sessions or the code contradict it. Correct it, and quote
      the evidence;
@@ -98,8 +98,8 @@ are the ground truth for what is true now. A note is not evidence.
      each note, and nothing more. Move details into the note files.
    - A personal preference or a correction from the user belongs in memory.
    - A rule of the project for all agents, a check, or a project navigation
-     change belongs in the repository. Give these candidates to `retro`, or
-     list them for the user. Do not change repository files. A memory note
+     change belongs in the repository. List these candidates for the user as
+     repository checks or rules. Do not change repository files. A memory note
      may point to the canonical source without copying its rules.
    - Write one file for each subject. Several agents can write memory, and
      one shared file loses facts when they overwrite each other.
