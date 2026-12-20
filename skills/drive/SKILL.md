@@ -1,6 +1,6 @@
 ---
 name: drive
-description: Take a non-trivial feature from a raw request to validated, cleaned-up changes in one run. Settle the right target and the decisions with the user, implement with design approval, remove the bloat the work added, check for missed requirements, learn from the friction of the run, and defer the ideas outside the scope to the backlog. Use when the user asks to drive a feature end to end, to run the whole pipeline, or to start from a backlog item; in the quick mode, it runs only feature-dev, final-check, and deslop. Skip mechanical edits, small fixes, and work with no implementation.
+description: Take a non-trivial feature from a raw request to validated, cleaned-up changes in one run. Settle the right target and the decisions with the user, implement with design approval, run one fresh-context review (diff review and final-check combined), remove bloat when flagged or large, learn from real friction, and defer ideas outside the scope to the backlog. Use when the user asks to drive a feature end to end, to run the whole pipeline, or to start from a backlog item; in the quick mode, it runs feature-dev, one combined review, and conditional deslop. Skip mechanical edits, small fixes, and work with no implementation.
 ---
 
 # Drive
@@ -8,7 +8,7 @@ description: Take a non-trivial feature from a raw request to validated, cleaned
 Take one non-trivial implementation request through the full pipeline:
 
 ```text
-[elevate] → grill → [deepen] → feature-dev → [final-check] → deslop → [retro]
+[elevate] → grill → [deepen] → feature-dev → review → [deslop] → [retro]
 ```
 
 This skill only orchestrates. Each stage follows its own skill. This skill
@@ -102,19 +102,19 @@ commits. In the body, write:
 - one entry for each stage: `selected`, `skipped: <reason>`, or, for deepen,
   `selection pending after grill`, and for retro, `selection pending after
   deslop`;
-- an entry `feature-dev review: pending`, after the feature-dev entry;
+- an entry `review: pending`, after the feature-dev entry;
 - an entry `deferred ideas: pending`;
 - an empty `Friction` section;
 - an empty `Deferred ideas` section.
 
 Before a stage starts, read the file. Do not start a stage until each earlier
 stage has an entry with `done` or `skipped: <reason>`. An entry with
-`selection pending` does not count. The `feature-dev review` entry counts as
-an earlier stage of final-check. A missing `feature-dev review` entry counts
-as done when final-check or deslop has a result. If deslop has a result and
-final-check has none, run final-check, and then run deslop on the files that
-its fixes changed. If feature-dev is skipped, set the review entry to
-`skipped: feature-dev skipped`. When a stage ends, write its status and its
+`selection pending` does not count. A legacy file with `feature-dev review`
+and `final-check` entries counts `review` as done when both have a result.
+If deslop has a result and review has none, run review, and then run deslop
+on the files that its fixes changed if bloat is flagged. If feature-dev is
+skipped, set the review entry to `skipped: feature-dev skipped`. When a stage
+ends, write its status and its
 result: the approved elevated request, the Grill Result, the
 acceptance criteria, the selected design (including its rough production-code
 size band and planned files), and the checks that ran. Write each
@@ -133,8 +133,6 @@ Add a friction entry to the `Friction` section of the progress file when one
 of these happens:
 
 - a check fails when the agent expected it to pass;
-- the diff review or final-check finds a problem in the scope, and you
-  confirm it;
 - deslop removes bloat that this task added (test bloat, verification
   theater, defensive or fallback bloat, or repeated comment noise), not a
   one-line comment edit;
@@ -177,7 +175,9 @@ progress file. Read the current changes from git when a stage needs them.
 
 ## Choose the stages
 
-Run `grill`, `feature-dev`, and `deslop` by default. Calibrate planning to
+Run `grill`, `feature-dev`, and one combined fresh-context `review` by
+default. Run `deslop` only when `review` flags bloat/slop or the
+production-code diff exceeds ~400 lines. Calibrate planning to
 the cost of rework: when the user asks for `drive` without `quick`, the
 objective is already clear, and the change is local and cheap to reverse
 (no public contract, persisted schema, or cross-module boundary), offer the
@@ -191,8 +191,9 @@ and delegated decisions`. Use that result in later stages. Documentation alone
 does not grant authority. If material questions remain, resolve only those
 within the delegated scope, asking about decisions outside it.
 
-Select `final-check` before the first stage starts. Select `deepen` after
-grill, when the acceptance criteria are known. Select `retro` after deslop.
+Select `review` before the first stage starts. Select `deepen` after
+grill, when the acceptance criteria are known. Select `deslop` after review.
+Select `retro` after deslop.
 If the user includes or skips a stage, do what the user says.
 
 - **`elevate`:** Run it only when the user asks for it. Otherwise, skip it
@@ -209,7 +210,11 @@ If the user includes or skips a stage, do what the user says.
   Skip it when the Grill Result names a concrete check for each acceptance
   criterion and the change follows an existing pattern in the repository.
   When a run condition and a skip condition both hold, run it.
-- **`final-check`:** Run it after implementation by default.
+- **`review` (combined diff review + final-check):** Run one fresh-context
+  subagent after implementation by default. Do not run a second separate
+  `final-check` subagent.
+- **`deslop`:** Run it when `review` flags bloat/slop or the production-code
+  diff exceeds ~400 lines. Otherwise skip it with `skipped: no bloat flagged`.
 - **`retro`:** Run it when the `Friction` section has at least one entry.
   Skip it with the reason `smooth run` when the section is empty.
 
@@ -228,7 +233,7 @@ question about the goal or the scope remains, ask it once, or offer the
 full pipeline.
 
 ```text
-feature-dev → final-check → deslop
+feature-dev → review → [deslop]
 ```
 
 - When a quick request changes a public contract, persisted schema, or
@@ -242,11 +247,11 @@ feature-dev → final-check → deslop
   first edit, write the expected behavior, the non-goals, the acceptance
   criteria, and the planned files and rough production-code size band to the
   progress file. They replace the Grill Result in the later stages.
-- Run feature-dev, its diff review, final-check, and deslop in this order,
-  as the section "Run the stages" describes. Do not combine the diff review
-  with final-check. Run each check in a fresh context, as the section "Run
-  checks in a fresh context" describes. These checks are the reason for the
-  quick mode: do not skip one because the change is small.
+- Run feature-dev, one combined fresh-context `review` (diff review +
+  final-check), and conditional `deslop` in this order, as the section
+  "Run the stages" describes. Do not spawn a second separate `final-check`
+  subagent. The combined fresh-context review is the reason for the quick
+  mode: do not skip it because the change is small.
 - Record friction as usual. A later retro reads it.
 - Add the ideas outside the scope to the `Deferred ideas` section, and list
   them in the output. Do not call the `backlog` skill unless the user asks.
@@ -280,7 +285,7 @@ points of each stage stay in effect. A drive request does not approve them.
    the rewritten request without a separate stop. Stop if deepen lists
    blockers. If deepen specifies a check on raw data that tests the premise
    of a mechanism, run that check before feature-dev builds the mechanism,
-   not at final-check; if the data refutes the premise, stop and report it
+   not at review; if the data refutes the premise, stop and report it
    to the user. Add each remaining target and external validation from deepen
    to the acceptance criteria. If deepen proposes a different deliverable,
    stop and offer to run elevate with it. If the user accepts, write the new
@@ -306,26 +311,32 @@ points of each stage stay in effect. A drive request does not approve them.
    evidence: the test, the command and its output, or the file and line. A
    criterion with no evidence is not met. Add a new direction that the work
    shows to the deferred ideas. Ask whether to extend the scope only when the
-   accepted objective cannot be met without it. Then run the diff review in a
-   fresh context, as described below, and set the `feature-dev review` entry to
-   `done (<runner>): <N> findings` or `skipped: <reason>`. When the design
+   accepted objective cannot be met without it. When the design
    includes a preparatory structural step, verify it with existing checks
    before starting behavioral edits. When the user asks for a commit after
    each group of changes, commit each group as step 1 of the `land` skill
    describes—structural preparation before behavioral changes—and review the
-   whole range once before final-check.
-5. **Final-check.** Compare the result with the original request, the Grill
-   Result, and the acceptance criteria. Report each deepen target as met, not
-   met, or not measured. Fix the confirmed gaps in scope, and run the
-   affected checks again, including slow or paid checks whose inputs
-   (such as a prompt, schema, config, or fixture) changed; a run recorded
-   before the edit does not count. Set final-check to `done (<runner>)`.
-6. **Deslop.** A drive request approves cleanup of the changes of this task
-   only. Give deslop that scope explicitly: the hunks in `git diff
-   <start_commit>` and the untracked files that are not ignored, including
-   the fixes of final-check. After cleanup, run the affected checks again.
-   Offer the `deep` mode of deslop for the touched files when the task
-   changes more than about 500 lines, when the diff review flags overgrown
+   whole range once.
+5. **Review (combined diff review + final-check).** Run ONE subagent with a
+   fresh context (see "Run checks in a fresh context") that checks in a
+   single pass: (a) every requirement from the original request, Grill
+   Result, and acceptance criteria (reporting each deepen target as met, not
+   met, or not measured), (b) bugs, edge cases, and old wording or contracts
+   across docs and code, and (c) structural slop, duplicates, or test and
+   comment bloat. Fix only confirmed in-scope findings, and run the affected
+   checks again, including slow or paid checks whose inputs (such as a
+   prompt, schema, config, or fixture) changed; a run recorded before the
+   edit does not count. Set `review` to `done (<runner>): <N> findings` or
+   `skipped: <reason>`.
+6. **Deslop (conditional).** Run `deslop` on the changes of this task ONLY
+   when `review` flagged bloat/slop or the production-code diff exceeds ~400
+   lines (or the user asked for it). Otherwise set `deslop` to `skipped: no
+   bloat flagged` and do not re-run tests. When `deslop` runs, a drive
+   request approves cleanup of the changes of this task only: give deslop the
+   hunks in `git diff <start_commit>` and the untracked files that are not
+   ignored, including the fixes of review. After cleanup, run the affected
+   checks again. Offer the `deep` mode of deslop for the touched files when
+   the task changes more than about 500 lines, when review flags overgrown
    abstractions in those files, or when past runs recorded friction in the
    same file.
 
@@ -355,8 +366,7 @@ when it appears. Ideas come from:
 
 - grill: non-goals and deferred decisions that are real ideas, not only
   limits of this task;
-- feature-dev: findings of the diff review that are outside the scope;
-- final-check: gaps that are real but outside the scope;
+- review: findings and real gaps that are outside the scope;
 - retro: changes to the environment of the agent, in lines that start with
   `retro:`, and changes to skills, in lines that start with `retro-skill:`.
 
@@ -388,9 +398,9 @@ skill, the idea, and the moment. Write `sent to feedback file` next to each
 idea as its decision. If you cannot write the file, show the ideas in the
 output, and write `shown in output` as the decision.
 
-Implement each "do now" idea in this run. Then run final-check again for
-the new hunks, or the feature-dev validation if the user skipped
-final-check, and then run deslop on them. Run a slow check, such as an
+Implement each "do now" idea in this run. Then run review again for the new
+hunks, or the feature-dev validation if the user skipped review, and run
+deslop on them only if review flags bloat. Run a slow check, such as an
 end-to-end suite, only once, after this pass. Mark each step next to the
 idea when it ends. Give the ideas that this second pass finds to the `add`
 mode without the "do now" option. Record the friction of the second pass, but
@@ -414,9 +424,9 @@ too. One executor subagent does the hands-on work. You keep the pipeline.
   the progress file, the Grill Result or the acceptance criteria, and the
   selected design. Show the approaches to the user yourself, and give the
   choice back to the executor.
-- You start the diff review and final-check in a fresh context, not the
-  executor. Confirm the findings as the section "Run checks in a fresh
-  context" describes, and give the fixes to the executor. Under foreman,
+- You start the combined fresh-context review, not the executor. Confirm
+  the findings as the section "Run checks in a fresh context" describes, and
+  give the fixes to the executor. Under foreman,
   "make all fixes yourself" means "the executor makes all fixes", so that
   one agent writes the code. The executor also runs deslop, the "do now"
   ideas, and `land` when the user asks.
@@ -428,10 +438,9 @@ too. One executor subagent does the hands-on work. You keep the pipeline.
 ## Run checks in a fresh context
 
 The agent that wrote the code is the weakest judge of its gaps. When the host
-can run subagents, run these checks in a subagent with a fresh context:
-
-- the review of the diff in feature-dev;
-- final-check.
+can run subagents, run ONE combined `review` subagent with a fresh context
+covering both diff review and final-check. Do not spawn a second separate
+final-check subagent.
 
 Give the subagent the path of the progress file, the acceptance criteria, and
 the commands that show the changes of this task. If the repository has a
@@ -449,13 +458,13 @@ workarounds layered onto an abstraction or file that is already overgrown and
 should be simplified instead. Put out-of-scope simplification candidates into
 `Deferred ideas`.
 
-If the host cannot run subagents, run the checks yourself, and read the
-standards document first. When the host can run subagents, a diff review or
-a final-check that the writing agent ran itself is not done. If the subagent
-fails, set the entry to `skipped: <reason>`.
+If the host cannot run subagents, run the review yourself, and read the
+standards document first. When the host can run subagents, a review that the
+writing agent ran itself is not done. If the subagent fails, set the entry to
+`skipped: <reason>`.
 
-In the `done` entry of each of these checks, write who ran it as
-`<runner>`: `subagent`, or `self` when the host cannot run subagents.
+In the `done` entry of review, write who ran it as `<runner>`: `subagent`, or
+`self` when the host cannot run subagents.
 
 Before you fix a finding, open the code that it cites and confirm it. Confirm
 a finding about wrong behavior with a test or a command that fails before the
