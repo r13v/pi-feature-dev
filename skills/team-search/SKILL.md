@@ -70,9 +70,10 @@ Shared forum at <abs-forum-dir> (agent id: <id>):
 - Post: node <abs-forum-mjs> post --dir <abs-forum-dir> --agent <id> \
     --kind <win|fail|note> --score <number> --title "<one-line finding>" \
     --content-file - <<'EOF'
-  <exact change, checkout path or commit SHA, measured score>
-  EOF
-  (use --content "..." for short bodies; omit --score only for unscored
+<exact change, checkout path or commit SHA, measured score>
+EOF
+  (keep the closing EOF at the start of its line;
+   use --content "..." for short bodies; omit --score only for unscored
    fail/note; do not leave scratch files inside the checkout)
 
 Norms:

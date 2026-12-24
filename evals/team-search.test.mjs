@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -30,6 +31,29 @@ async function withTempDir(fn) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+test("the post command in the worker brief runs as written", async () => {
+  const skill = readFileSync(
+    new URL("../skills/team-search/SKILL.md", import.meta.url), "utf8");
+  const command = /^- Post: ([\s\S]*?^ *EOF)$/m.exec(skill)[1];
+  await withTempDir((dir) => {
+    assert.equal(
+      runForum(["init", "--dir", dir, "--goal=max", "--metric=m"]).status, 0);
+    const values = {
+      "<abs-forum-mjs>": `'${forum}'`, "<abs-forum-dir>": `'${dir}'`,
+      "<id>": "a1", "<win|fail|note>": "win", "<number>": "1",
+    };
+    const script = Object.entries(values).reduce(
+      (text, [name, value]) => text.replaceAll(name, value), command);
+    const r = spawnSync("sh", ["-c", `${script}\necho after`],
+      { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^after$/m);
+    const post = runForum(["read", "--dir", dir, "p00001"]).stdout;
+    assert.match(post, /<exact change/);
+    assert.doesNotMatch(post, /EOF|echo after/);
+  });
+});
 
 test("init, post, list with NEW markers, read, and best work for goal=max", async () => {
   await withTempDir((dir) => {
