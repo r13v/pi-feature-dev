@@ -22,7 +22,8 @@ Pick the target:
 
 - The working tree, committed or not: no option. For a stacked branch, add
   `--base <parent>`. For uncommitted work only, add `--base HEAD`. The script
-  lists untracked files; they are not in the diff until `git add -N <file>`.
+  lists untracked files. Run `git add -N <file>` before you explain one: until
+  then it is not in the diff, and no reference can point at it.
 - Commits: `--base <rev> --head <rev>`. For one commit, use
   `--base <sha>^ --head <sha>`. For a GitHub pull request, fetch both branches
   and use `--base origin/<target> --head origin/<source>`.

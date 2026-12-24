@@ -6,6 +6,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
   symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 
 const SCRIPT = join(import.meta.dirname,
   "../skills/visual-recap/scripts/recap.mjs");
@@ -140,6 +141,7 @@ test("build rejects each value that the page cannot show", (t) => {
     [diagram({ groups: [{ label: "G", nodes: ["z"] }] }), /unknown node "z"/],
     [diagram({ direction: "left" }), /direction must be one of/],
     [step({ code: source }), /step 1: code must be a list/],
+    [step({ code: [source, ""] }), /Bad reference ""/],
     [step({ focus: "a" }), /step 1: focus must be a list/],
     [step({ moves: [{ from: "a", to: "a" }] }), /has no edge/],
     [step({ moves: [{ from: "a" }] }), /step 1 move 1 needs to/],
@@ -148,7 +150,7 @@ test("build rejects each value that the page cannot show", (t) => {
     [calls({ head: [{ label: "f", source, via: {} }] }), /via needs reason/],
     [calls({ head: [{ label: "f", source, parentKey: "x" }] }), /earlier frame/],
     [{ type: "section", title: "In", children: [diagram()] }, /cannot be inside/],
-    [{ type: "code_peek", source: "head/dir" }, /not a file/],
+    [{ type: "code_peek", source: "head/dir" }, /not a tracked file/],
     [{ type: "code_peek", source: "base/dir" }, /not a file/],
     [{ type: "code_peek", source: "head/a.js#L0" }, /out of range/],
     [{ type: "code_peek", source: "head/a.js#L0-L99" }, /out of range/],
@@ -238,4 +240,90 @@ test("a merge request matches its clone on any port", async (t) => {
   assert.match(start(url("git.example.com:8443")).stderr, /host git\.example\.com:8443/);
   git("remote", "set-url", "origin", "git@git.example.com:team/app.git");
   assert.deepEqual(parseMr(repo, "12"), { host: "git.example.com", project: "team/app", iid: 12 });
+});
+
+test("a head reference means what git means by it", (t) => {
+  const { repo, git, file, run, write, page, put } = setup(t);
+  put("dir/b.js", "1\n2\n3\n");
+  put("moved/c.js", "1\n");
+  put("new.js", "1\n");
+  put(".git/secret", "secret\n");
+  symlinkSync("dir/b.js", join(repo, "link"));
+  symlinkSync("dir", join(repo, "linked"));
+  symlinkSync(".git/secret", join(repo, "outside"));
+  symlinkSync("nowhere", join(repo, "dangling"));
+  git("add", ".", ":!new.js");
+  git("commit", "-qm", "files");
+  rmSync(join(repo, "moved"), { recursive: true });
+  put(".git/moved/c.js", "secret\n");
+  symlinkSync(".git/moved", join(repo, "moved"));
+  const peek = (path) => ({ type: "code_peek", source: `head/${path}` });
+  const bad = ["A.js", "Dir/b.js", "linked/b.js", "link#L3", "moved/c.js", "dir", "new.js",
+    "dir/../a.js", "../x.js", ".git/secret"];
+  write(bad.map(peek));
+  const lines = run("build", file).stderr.split("\n- ").slice(1);
+  assert.equal(lines.length, bad.length, lines.join("\n"));
+  lines.forEach((line, i) => assert.match(line, i === 3 ? /out of range/ : /not a tracked file/));
+  write(["dir/b.js#L3", "link#L1", "outside", "dangling#L1"].map(peek));
+  const { files } = page();
+  assert.deepEqual(files.link.s, ["dir/b.js"]);
+  assert.deepEqual(files.outside.s, [".git/secret"]);
+  assert.deepEqual(files.dangling.s, ["nowhere"]);
+  git("add", "-N", "new.js");
+  write([peek("new.js#L1")]);
+  assert.deepEqual(page().files["new.js"], { t: "+", s: ["1"] });
+});
+
+test("a path that is a file on one side and a folder on the other", (t) => {
+  const { repo, git, file, run, write, page, put } = setup(t);
+  put("[a]", "old\n");
+  put("folder/x", "x\n");
+  git("init", "-q", "sub");
+  const commit = () => git("-C", "sub", "-c", "user.name=t", "-c", "user.email=t@t",
+    "commit", "-q", "--allow-empty", "-m", "sub");
+  commit();
+  git("add", "--no-warn-embedded-repo", ".");
+  git("commit", "-qm", "files");
+  assert.equal(run("start", file, "--base", "HEAD").status, 0);
+  rmSync(join(repo, "[a]"));
+  put("[a]/x", "new\n");
+  rmSync(join(repo, "folder"), { recursive: true });
+  put("folder", "file\n");
+  git("add", "-N", ".");
+  commit();
+  write([{ type: "markdown", markdown: "Moved." }]);
+  const { files } = page();
+  assert.deepEqual(files["[a]"], { t: "-", s: ["old"] });
+  assert.deepEqual(files["[a]/x"], { t: "+", s: ["new"] });
+  assert.deepEqual(files.folder, { t: "+", s: ["file"] });
+  assert.equal(files.sub.t, "-+");
+});
+
+test("prompts can be absent, and only a list is right", (t) => {
+  const { file, run, write, page, read } = setup(t);
+  write([{ type: "markdown", markdown: "Text." }]);
+  const save = (prompts) => writeFileSync(file, JSON.stringify({ ...read(), prompts }));
+  for (const none of [undefined, null, []]) {
+    save(none);
+    assert.deepEqual(page().prompts, []);
+  }
+  save(["Do it."]);
+  assert.deepEqual(page().prompts, ["Do it."]);
+  for (const wrong of ["", 0, false, "Do it.", [1]]) {
+    save(wrong);
+    assert.match(run("build", file).stderr, /prompts: must be a list/);
+  }
+});
+
+test("an end line that does not exist is not a reference", () => {
+  const source = readFileSync(join(import.meta.dirname,
+    "../skills/visual-recap/assets/state.js"), "utf8");
+  const spanOf = runInNewContext(`(${/^function spanOf[^]*?^}/m.exec(source)[0]})`);
+  const row = (o, n) => ({ o, n });
+  const anchor = (side, start, end) => ({ side, start, end });
+  const rows = [row(1, null), row(null, 1), row(2, 2), row(3, null)];
+  assert.equal(spanOf(rows, anchor("head", 1, 99))[1], -1);
+  assert.equal(spanOf(rows.slice(1), anchor("base", 2, 99))[1], -1);
+  assert.deepEqual([...spanOf(rows, anchor("head", 1, 2))], [1, 3]);
+  assert.deepEqual([...spanOf(rows, anchor("base", 1, 1))], [0, 1]);
 });

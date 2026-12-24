@@ -72,7 +72,7 @@ function spanOf(rows, a) {
   const key = a.side === "head" ? "n" : "o";
   const from = rows.findIndex((r) => r[key] === a.start);
   let to = rows.findLastIndex((r) => r[key] === a.end);
-  while (rows[to + 1] && rows[to + 1][key] == null) to++;
+  while (to >= 0 && rows[to + 1] && rows[to + 1][key] == null) to++;
   return [from, to];
 }
 /** Whether a reference that a reader typed leads anywhere. The build has checked the others. */

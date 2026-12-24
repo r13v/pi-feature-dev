@@ -74,7 +74,7 @@ function build(file, out = file.replace(/\.json$/, "") + ".html") {
   const bad = [];
   if (typeof board.title !== "string" || !board.title) bad.push("title: missing.");
   if (!Array.isArray(board.blocks) || !board.blocks.length) bad.push("blocks: must be a list with at least one page.");
-  if (board.prompts && !(Array.isArray(board.prompts) && board.prompts.every((p) => typeof p === "string"))) bad.push("prompts: must be a list of strings.");
+  if (board.prompts != null && !(Array.isArray(board.prompts) && board.prompts.every((p) => typeof p === "string"))) bad.push("prompts: must be a list of strings.");
   if (Array.isArray(board.blocks)) bad.push(...problems(board));
   if (bad.length) throw new Error(`${file} has ${bad.length} problem(s):\n${bad.map((b) => `- ${b}`).join("\n")}`);
 
@@ -87,11 +87,11 @@ function build(file, out = file.replace(/\.json$/, "") + ".html") {
   const parts = board.blocks.flatMap((page) => page.children);
   const meta = diffStat(board), covered = [...new Set(parts.flatMap(anchorsOf).map((a) => parseAnchor(a).path))];
   const paths = new Set([...meta.files.map((f) => f.path), ...covered]);
-  const { prompts = [], seq, repositoryPath, ...rest } = board;
+  const { prompts, seq, repositoryPath, ...rest } = board;
   const html = page(board.title, {
     // The reader needs the repository's name, not where it is on this machine.
     board: { ...rest, repository: path.basename(repositoryPath) },
-    meta, covered, prompts, files: Object.fromEntries([...paths].map((p) => [p, contents(board, p)])),
+    meta, covered, prompts: prompts ?? [], files: Object.fromEntries([...paths].map((p) => [p, contents(board, p)])),
   });
   writeFileSync(out, html);
   for (const w of parts.flatMap(warnings)) console.log(`warning: ${w}`);

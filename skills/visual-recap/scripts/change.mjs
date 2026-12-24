@@ -1,14 +1,14 @@
 // A code change in a git repo, and the blocks that explain it: resolves the target (worktree, commits, GitLab MR),
 // verifies code references ("anchors") against it, and cuts the diffs the UI shows.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { createContext, runInContext } from "node:vm";
 
-/** Runs git so that its output does not depend on the user's config, and a path is only ever that path. */
+/** Runs git so that its output does not depend on the user's config. */
 export const git = (repo, args) =>
-  execFileSync("git", ["-C", repo, "--literal-pathspecs", "-c", "core.quotePath=false", "-c", "diff.suppressBlankEmpty=false", ...args],
+  execFileSync("git", ["-C", repo, "-c", "core.quotePath=false", "-c", "diff.suppressBlankEmpty=false", ...args],
     { encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] });
 
 function sha(repo, rev) {
@@ -107,9 +107,11 @@ export function resolveTarget(repo, target = { kind: "worktree" }) {
   return { target: { ...target, base: from }, head, base: from ? mergeBase(repo, from, head) : defaultBase(repo, head) };
 }
 
+/** A path as git arguments that match this path only: no pattern, and no files below it. */
+const only = (p) => [`:(literal)${p}`, `:(exclude,glob)${p.replace(/[*?[\]\\]/g, "\\$&")}/**`];
 const worktree = (b) => b.target.kind === "worktree";
 /** git diff of the board's change: base..head, or base..working tree. As text, in git's own format. */
-const diff = (b, args, ...paths) =>
+const diff = (b, args, paths = []) =>
   git(b.repositoryPath, ["diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--submodule=short", ...args,
     b.base, ...(worktree(b) ? [] : [b.head]), "--", ...paths]);
 export function changedFiles(b) {
@@ -128,12 +130,16 @@ export function parseAnchor(anchor) {
   return { side, path: p, start: a ? +a : undefined, end: b ? +b : a ? +a : undefined };
 }
 
-/** The text of a file on one side of the change. */
+/**
+ * The text of a file on one side of the change, as git sees it: a tracked path in its exact spelling, and for a
+ * symbolic link its target path. So a reference cannot lead outside the repository.
+ */
 function readSide(board, side, p) {
   if (side === "base" || !worktree(board)) return git(board.repositoryPath, ["cat-file", "blob", `${board[side]}:${p}`]);
-  const file = path.resolve(board.repositoryPath, p);
-  if (!file.startsWith(board.repositoryPath + path.sep)) throw new Error("outside the repository");
-  return readFileSync(file, "utf8");
+  if (git(board.repositoryPath, ["ls-files", "-z", "--", ...only(p)]).split("\0")[0] !== p) throw new Error("not tracked");
+  const root = realpathSync(board.repositoryPath), file = path.join(root, p), dir = path.dirname(file);
+  if (realpathSync(dir) !== dir) throw new Error("behind a symbolic link");
+  return lstatSync(file).isSymbolicLink() ? readlinkSync(file, "utf8") : readFileSync(file, "utf8");
 }
 const linesOf = (text) => (text ? text.replace(/\n$/, "").split("\n") : []);
 
@@ -144,7 +150,7 @@ function verifyAnchor(board, anchor) {
   try {
     count = linesOf(readSide(board, at.side, at.path)).length;
   } catch {
-    throw new Error(`Reference "${anchor}": ${at.path} is not a file at ${at.side}${at.side === "head" && worktree(board) ? " (working tree)" : ""}.`);
+    throw new Error(`Reference "${anchor}": ${at.path} is not a ${at.side === "head" && worktree(board) ? "tracked file in the working tree" : `file at ${at.side}`}.`);
   }
   if (at.start !== undefined && (at.start < 1 || at.end > count || at.end < at.start))
     throw new Error(`Reference "${anchor}": lines out of range (file has ${count}).`);
@@ -169,7 +175,7 @@ export function anchorsOf(block) {
   switch (block.type) {
     case "markdown": return codeLinks(block.markdown).anchors;
     case "code_peek": return [block.source];
-    case "diagram": return [...[...block.nodes, ...(block.edges ?? [])].map((x) => x.source), ...(block.steps ?? []).flatMap((s) => s.code ?? [])].filter(Boolean);
+    case "diagram": return [...[...block.nodes, ...(block.edges ?? [])].map((x) => x.source).filter(Boolean), ...(block.steps ?? []).flatMap((s) => s.code ?? [])];
     case "call_stack_diff": return [...(block.base ?? []), ...(block.head ?? [])].map((f) => f.source);
     case "requirements": return block.items.map((i) => i.source);
   }
@@ -308,7 +314,7 @@ export function diffStat(board) {
  * Unchanged text comes back as context only, and a binary change as no rows.
  */
 export function fileRows(board, p) {
-  const out = diff(board, ["-U1000000"], p);
+  const out = diff(board, ["-U1000000"], only(p));
   if (/^Binary files /m.test(out)) return [];
   if (!/^@@ /m.test(out)) // no change to the text: none at all, or the file's mode, or an empty file
     return /^deleted file /m.test(out) ? [] : linesOf(readSide(board, "head", p)).map((s) => ({ t: " ", s }));
