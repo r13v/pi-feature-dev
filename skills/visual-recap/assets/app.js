@@ -11,7 +11,7 @@ const setReviewed = (paths, on) => {
   reviewed.set(next);
 };
 /** Paths that the recap points at: the others are flagged, so nothing in the diff goes unseen. */
-const COVERED = new Set([...JSON.stringify(PAGES).matchAll(/(?:"|code:)(?:head|base)\/([^"#)]+)/g)].map((m) => m[1]));
+const COVERED = new Set(DATA.covered);
 const TREE = (() => {
   const root = { label: "", dirs: new Map(), files: [] };
   for (const f of DATA.meta.files) {
@@ -78,7 +78,7 @@ function Page({ page }) {
   return html`<div class="scroll"><article ref=${root}>
     <h1>${first ? BOARD.title : page.title}</h1>
     ${first && html`<${About} />`}
-    <${Block} block=${page} />
+    ${page.children.map((b) => html`<${Block} key=${b.id} block=${b} />`)}
     <${SelectionNote} root=${root} page=${page.id} title=${page.title} />
   </article></div>`;
 }
@@ -125,7 +125,7 @@ function App() {
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);
-  const page = PAGES.find((p) => p.id === pageId) ?? PAGES[0], block = zoom && findBlock(PAGES, zoom);
+  const page = PAGES.find((p) => p.id === pageId) ?? PAGES[0], block = zoom && stepped(zoom);
   return html`<div class="app">
     <div style=${{ width: `${side}%` }} class="side"><${Sidebar} page=${page} /></div>
     <${Splitter} size=${side} setSize=${setSide} min=${12} max=${32} label="Resize sidebar" />

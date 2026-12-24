@@ -63,12 +63,13 @@ function Diagram({ block, onPick, tall = false }) {
   const height = tall ? 520 : Math.round(Math.max(220, l.h * scale(l) * 1.12 + 24));
 
   const lit = new Set([...(step?.focus ?? []), ...(step?.moves ?? []).flatMap((m) => [m.from, m.to])]);
-  const moves = new Map();
-  step?.moves?.forEach((m) => {
+  // One edge can carry a call and its reply in the same step.
+  const moves = (step?.moves ?? []).map((m) => {
     const find = (a, b) => block.edges.findIndex((e) => e.from === a && e.to === b);
     const there = find(m.from, m.to);
-    moves.set(there >= 0 ? there : find(m.to, m.from), { ...m, back: there < 0 });
+    return { ...m, edge: there >= 0 ? there : find(m.to, m.from), back: there < 0 };
   });
+  const busy = new Set(moves.map((m) => m.edge));
 
   // ---- camera: fits the whole graph, or in the code walk the step's nodes, until the reader moves it
   let view = { x: 0, y: 0, w: l.w, h: l.h };
@@ -102,17 +103,17 @@ function Diagram({ block, onPick, tall = false }) {
       ${l.groups.map((b, k) => { const g = block.groups[k]; return html`<div key=${`g${k}`} class="group" style=${{ ...at(b), borderColor: color(g, k), color: color(g, k) }}><span>${g.label}${g.tag ? ` · ${g.tag}` : ""}</span></div>`; })}
       <svg width=${l.w} height=${l.h}>
         <defs>${["on", "off"].map((s) => html`<marker id=${`arrow-${s}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow ${s}" d="M0,1 L9,5 L0,9" /></marker>`)}</defs>
-        ${l.wires.map((w, k) => { const e = block.edges[k], on = moves.has(k); return html`<g key=${`e${k}`} class="wire ${on ? "on" : step ? "dim" : ""}" onClick=${() => onPick({ edge: e })}>
+        ${l.wires.map((w, k) => { const e = block.edges[k], on = busy.has(k); return html`<g key=${`e${k}`} class="wire ${on ? "on" : step ? "dim" : ""}" onClick=${() => onPick({ edge: e })}>
           <path class="hit" d=${w.d} />
           <path class="line" d=${w.d} marker-end=${`url(#arrow-${on ? "on" : "off"})`} style=${{ stroke: !on && e.change ? CHANGE[e.change][1] : undefined, strokeDasharray: e.dashed || e.change === "removed" ? "5 4" : undefined }} />
         </g>`; })}
       </svg>
-      ${l.wires.map((w, k) => block.edges[k].label && html`<span key=${`l${k}`} class="wire-label ${moves.has(k) ? "on" : step ? "dim" : ""}" style=${{ left: w.x, top: w.y }}>${block.edges[k].label}</span>`)}
+      ${l.wires.map((w, k) => block.edges[k].label && html`<span key=${`l${k}`} class="wire-label ${busy.has(k) ? "on" : step ? "dim" : ""}" style=${{ left: w.x, top: w.y }}>${block.edges[k].label}</span>`)}
       ${block.nodes.map((n) => { const [mark, tint] = CHANGE[n.change] ?? [], on = lit.has(n.id); return html`<button key=${n.id} class="card ${n.kind ?? ""} ${n.change ?? ""} ${on ? "on" : step ? "dim" : ""}" style=${{ ...at(l.nodes.get(n.id)), ...(tint && !on && { borderColor: tint }) }} onClick=${() => onPick({ node: n })}>
         <span class="head">${mark && html`<b style=${{ color: tint }}>${mark}</b>`}${KIND_ICON[n.kind] && html`<${Icon} name=${KIND_ICON[n.kind]} size=${13} />`}<span class="cut">${n.label}</span>${n.tag && html`<small>${n.tag}</small>`}</span>
         ${n.body?.length > 0 && html`<span class="lines">${n.body.join("\n")}</span>`}
       </button>`; })}
-      ${[...moves].map(([k, m]) => html`<span key=${`${i}:${k}`} class="token ${m.failed ? "failed" : ""} ${m.back ? "back" : ""}" style=${{ offsetPath: `path("${l.wires[k].d}")` }}>${m.label && html`<b>${m.label}</b>`}</span>`)}
+      ${moves.map((m, k) => html`<span key=${`${i}:${k}`} class="token ${m.failed ? "failed" : ""} ${m.back ? "back" : ""}" style=${{ offsetPath: `path("${l.wires[m.edge].d}")` }}>${m.label && html`<b>${m.label}</b>`}</span>`)}
     </div>`}
     <div class="zoom"><button aria-label="Zoom in" onClick=${() => zoom(1.25)}>+</button><button aria-label="Zoom out" onClick=${() => zoom(0.8)}>−</button><button aria-label="Fit" onClick=${() => setMoved(null)}><${Icon} name="maximize-2" size=${11} /></button></div>
   </div>`;

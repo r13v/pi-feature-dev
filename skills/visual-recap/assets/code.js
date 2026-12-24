@@ -68,7 +68,7 @@ function Diff({ path, from, to, fold = false, mark = null, comments = true }) {
       const { side, line } = at(r);
       out.push(html`<tr key=${`n${i}`} class="notes"><td colspan="2"><div>
         ${under.map((n) => html`<${NoteView} key=${n.id} note=${n} />`)}
-        ${draft === i && html`<${Composer} focus placeholder=${`Comment on line ${line}…`} onSend=${(body) => addNote({ kind: "line", path, side, line, text: r.s }, body)} onDone=${() => setDraft(null)} onCancel=${() => setDraft(null)} />`}
+        ${draft === i && html`<${Composer} draft=${`${side}/${path}#L${line}`} focus placeholder=${`Comment on line ${line}…`} onSend=${(body) => addNote({ kind: "line", path, side, line, text: r.s }, body)} onDone=${() => setDraft(null)} onCancel=${() => setDraft(null)} />`}
       </div></td></tr>`);
     }
   }

@@ -33,7 +33,7 @@ marked.use({
     image: ({ text, href }) => escapeHtml(text || href),
     link({ href, tokens }) {
       const text = this.parser.parseInline(tokens);
-      if (href.startsWith("code:")) return `<a class="ref" href="#" data-anchor="${escapeHtml(decodeURI(href.slice(5)))}">${text}</a>`;
+      if (href.startsWith("code:")) return resolves(href.slice(5)) ? `<a class="ref" href="#" data-anchor="${escapeHtml(href.slice(5))}">${text}</a>` : text;
       return /^https?:\/\//.test(href) ? `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer">${text}</a>` : text;
     },
   },
@@ -45,27 +45,29 @@ const Markdown = ({ text, class: c }) => {
 
 const Counts = ({ add, del }) => html`<span class="counts">${add > 0 && html`<i class="add">+${add}</i>`}${del > 0 && html`<i class="del">−${del}</i>`}</span>`;
 
-/** ⌘/Ctrl+Enter saves, Esc cancels. */
-function Composer({ onSend, onDone, onCancel, initial = "", placeholder, focus = false }) {
-  const [body, setBody] = useState(initial);
+/** ⌘/Ctrl+Enter saves, Esc cancels. `draft` names the box, so that it opens with the text it had. */
+function Composer({ draft, onSend, onDone, onCancel, initial = "", placeholder, focus = false }) {
+  const body = drafts.use()[draft] ?? initial;
+  const setBody = (text) => drafts.set({ ...drafts.get(), [draft]: text });
   const [error, setError] = useState(null);
   const box = useRef();
   useEffect(() => { if (focus) box.current.focus({ preventScroll: true }); }, []);
   const send = () => {
     if (!body.trim()) return;
     try { onSend(body.trim()); } catch (e) { return setError(`Not saved: ${e.message}`); }
-    setBody(""); setError(null); onDone?.();
+    setBody(undefined); setError(null); onDone?.();
   };
+  const cancel = onCancel && (() => { setBody(undefined); onCancel(); });
   const key = (e) => {
     e.stopPropagation();
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send();
-    if (e.key === "Escape") onCancel?.();
+    if (e.key === "Escape") cancel?.();
   };
   return html`<div class="composer">
     <textarea ref=${box} rows=${body ? 3 : 1} value=${body} placeholder=${placeholder} onInput=${(e) => setBody(e.target.value)} onKeyDown=${key} />
     ${(body || onCancel) && html`<div class="row">
       <button class="primary" disabled=${!body.trim()} onClick=${send}>Comment</button>
-      ${onCancel && html`<button class="quiet" onClick=${onCancel}>Cancel</button>`}
+      ${onCancel && html`<button class="quiet" onClick=${cancel}>Cancel</button>`}
       <span class="hint">⌘↵</span>
     </div>`}
     ${error && html`<p class="error">${error}</p>`}

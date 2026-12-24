@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { anchorsOf, assignIds, changedFiles, diffStat, fileRows, git,
+import { anchorsOf, changedFiles, diffStat, fileRows, git,
   parseAnchor, problems, resolveTarget, warnings } from "./change.mjs";
 
 const USAGE = `usage:
@@ -33,12 +33,11 @@ function start(file, o) {
     repositoryPath: repo, target, base, head, blocks: old?.blocks ?? [],
   };
   if (old?.prompts) board.prompts = old.prompts;
+  if (old?.seq) board.seq = old.seq;
   writeFileSync(file, `${JSON.stringify(board, null, 2)}\n`);
   const range = target.kind === "worktree" ? base : `${base} ${head}`;
   console.log(`${file}: ${target.kind}, base ${base}, head ${head}\nRead the change: git -C ${repo} diff ${range}\n\n${changedFiles(board) || "No changes: the target is wrong."}`);
 }
-
-const leaves = (blocks) => blocks.flatMap((b) => (b.type === "section" ? leaves(b.children ?? []) : [b]));
 
 /** A file as its diff rows: `t` has one mark per row, `s` the text of each. */
 function contents(board, p) {
@@ -73,27 +72,29 @@ ${SCRIPTS.map((s) => `<script>\n${inScript(asset(s))}</script>`).join("\n")}
 function build(file, out = file.replace(/\.json$/, "") + ".html") {
   const board = JSON.parse(readFileSync(file, "utf8"));
   const bad = [];
-  if (!board.title) bad.push("title: missing.");
-  if (!board.blocks?.length) bad.push("blocks: empty.");
+  if (typeof board.title !== "string" || !board.title) bad.push("title: missing.");
+  if (!Array.isArray(board.blocks) || !board.blocks.length) bad.push("blocks: must be a list with at least one page.");
   if (board.prompts && !(Array.isArray(board.prompts) && board.prompts.every((p) => typeof p === "string"))) bad.push("prompts: must be a list of strings.");
-  (board.blocks ?? []).forEach((b, i) => {
-    if (b?.type !== "section") bad.push(`blocks[${i}]: each top-level block is a page: use a section with a title and children.`);
-    else bad.push(...problems(board, b, `blocks[${i}]`));
-  });
+  if (Array.isArray(board.blocks)) bad.push(...problems(board));
   if (bad.length) throw new Error(`${file} has ${bad.length} problem(s):\n${bad.map((b) => `- ${b}`).join("\n")}`);
 
-  board.seq = 0;
-  board.blocks.forEach((b) => assignIds(board, b));
-  const meta = diffStat(board);
-  const paths = new Set([...meta.files.map((f) => f.path), ...leaves(board.blocks).flatMap(anchorsOf).map((a) => parseAnchor(board, a).path)]);
+  // Ids stay with their blocks, and none is used again: the reader's comments point at them.
+  const blocks = board.blocks.flatMap((page) => [page, ...page.children]);
+  board.seq = Math.max(board.seq ?? 0, ...blocks.map((b) => +/^b(\d+)$/.exec(b.id ?? "")?.[1] || 0));
+  for (const b of blocks) b.id ??= `b${++board.seq}`;
+  writeFileSync(file, `${JSON.stringify(board, null, 2)}\n`);
+
+  const parts = board.blocks.flatMap((page) => page.children);
+  const meta = diffStat(board), covered = [...new Set(parts.flatMap(anchorsOf).map((a) => parseAnchor(a).path))];
+  const paths = new Set([...meta.files.map((f) => f.path), ...covered]);
   const { prompts = [], seq, repositoryPath, ...rest } = board;
   const html = page(board.title, {
     // The reader needs the repository's name, not where it is on this machine.
     board: { ...rest, repository: path.basename(repositoryPath) },
-    meta, prompts, files: Object.fromEntries([...paths].map((p) => [p, contents(board, p)])),
+    meta, covered, prompts, files: Object.fromEntries([...paths].map((p) => [p, contents(board, p)])),
   });
   writeFileSync(out, html);
-  for (const w of board.blocks.flatMap(warnings)) console.log(`warning: ${w}`);
+  for (const w of parts.flatMap(warnings)) console.log(`warning: ${w}`);
   console.log(`${path.resolve(out)} (${(Buffer.byteLength(html) / 1e6).toFixed(1)} MB, ${paths.size} files of code inside)`);
 }
 

@@ -1,7 +1,7 @@
 // The recap's data and the page's state. These are plain scripts that share one scope, in the order recap.mjs lists them.
 const { html, render, useState, useEffect, useLayoutEffect, useMemo, useRef, useReducer } = htmPreact;
 
-/** {board, meta, files: {path: {t, s} | {error}}, prompts}: written by recap.mjs. */
+/** {board, meta, covered: [paths], files: {path: {t, s} | {error}}, prompts}: written by recap.mjs. */
 const DATA = JSON.parse(document.getElementById("recap-data").textContent);
 const BOARD = DATA.board;
 
@@ -36,6 +36,11 @@ const stepAt = store({});
 const setStep = (id, i) => stepAt.set({ ...stepAt.get(), [id]: i });
 const useStep = (id) => stepAt.use()[id] ?? 0;
 
+// ---- the shown side of a call stack: AFTER, unless there is only a BEFORE
+const sideAt = store({});
+const setSide = (id, side) => sideAt.set({ ...sideAt.get(), [id]: side });
+const useSide = (b) => sideAt.use()[b.id] ?? (b.type === "call_stack_diff" && !b.head?.length ? "base" : "head");
+
 /** Every stepped visual walks through code the same way: [{label, caption, code: [anchors]}]. */
 function stepsOf(b, side) {
   if (b.type === "diagram")
@@ -45,7 +50,8 @@ function stepsOf(b, side) {
     return (b[side] ?? []).map((f) => ({ label: f.label.replace(/\(.*$/, ""), caption: f.via?.reason ? `${f.label} → ${f.via.reason}` : f.label, code: [f.source] }));
   return b.items.map((it) => ({ label: it.label.replace(/\(.*$/, ""), caption: `“${it.quote}”`, code: [it.source] }));
 }
-const findBlock = (blocks, id) => { for (const b of blocks) { const f = b.id === id ? b : findBlock(b.children ?? [], id); if (f) return f; } };
+/** The block with steps that has this id. A saved comment or an old URL can name one that is gone. */
+const stepped = (id) => BOARD.blocks.flatMap((page) => page.children).find((b) => b.id === id && ["diagram", "call_stack_diff", "requirements"].includes(b.type));
 
 // ---- code
 function parseAnchor(a) {
@@ -69,11 +75,18 @@ function spanOf(rows, a) {
   while (rows[to + 1] && rows[to + 1][key] == null) to++;
   return [from, to];
 }
+/** Whether a reference that a reader typed leads anywhere. The build has checked the others. */
+function resolves(anchor) {
+  const a = parseAnchor(anchor);
+  if (!a || !DATA.files[a.path]) return false;
+  const rows = rowsOf(a.path);
+  return rows instanceof Error || !a.start || (a.start <= a.end && !spanOf(rows, a).includes(-1));
+}
 const count = (rows, t) => rows.filter((r) => r.t === t).length;
 
 // ---- review comments, kept in this browser and copied out as Markdown
 // {id, body, place}, where place is one of
-//   {kind: "line", path, side, line, text}   {kind: "step", block, title, step, label, code}
+//   {kind: "line", path, side, line, text}   {kind: "step", block, side, title, step, label, code}
 //   {kind: "text", page, title, quote}       {kind: "all"}
 const NOTES_KEY = `recap:notes:${BOARD.id}:${BOARD.head}`;
 const notes = store(JSON.parse(localStorage.getItem(NOTES_KEY) ?? "[]"));
@@ -85,8 +98,16 @@ const addNote = (place, body) => saveNotes([...notes.get(), { id: `${Date.now()}
 const editNote = (id, body) => saveNotes(notes.get().map((n) => (n.id === id ? { ...n, body } : n)));
 const deleteNote = (id) => saveNotes(notes.get().filter((n) => n.id !== id));
 const lineText = (path, side, line) => { const rows = rowsOf(path); return rows instanceof Error ? undefined : rows.find((r) => (side === "head" ? r.n : r.o) === line)?.s; };
-/** The line a comment was left on is no longer the same: the working tree moved on. */
-const outdated = (p) => p.kind === "line" && lineText(p.path, p.side, p.line) !== p.text;
+/** What the comment was left on is no longer the same: the working tree or the recap moved on. */
+function outdated(p) {
+  if (p.kind === "line") return lineText(p.path, p.side, p.line) !== p.text;
+  if (p.kind !== "step") return false;
+  const b = stepped(p.block);
+  return !b || stepsOf(b, p.side)[p.step - 1]?.label !== p.label;
+}
+
+/** Text being written, by box: a closed box or a step change does not lose it. */
+const drafts = store({});
 
 const fence = (text) => { const f = "`".repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map((m) => m[0].length + 1))); return `${f}\n${text}\n${f}`; };
 function codeLink({ side, path, start, end }) {
@@ -96,9 +117,10 @@ function codeLink({ side, path, start, end }) {
   const project = BOARD.target.mergeRequest.split("/-/")[0];
   return `[${label}](${project}/-/blob/${side === "base" ? BOARD.base : BOARD.head}/${path.split("/").map(encodeURIComponent).join("/")}${lines && `#L${lines}`})`;
 }
+const stepName = (p) => `${p.title}${p.side === "base" ? " (BEFORE)" : ""} → ${p.step}. ${p.label}`;
 function placeMarkdown(p) {
   if (p.kind === "line") return `**${codeLink({ side: p.side, path: p.path, start: p.line })}**${p.text?.trim() ? `\n\n${fence(p.text.trim())}` : ""}`;
-  if (p.kind === "step") return [`**${p.title} → ${p.step}. ${p.label}**`, p.code.map((a) => codeLink(parseAnchor(a))).join(", ")].filter(Boolean).join("\n");
+  if (p.kind === "step") return [`**${stepName(p)}**`, p.code.map((a) => codeLink(parseAnchor(a))).join(", ")].filter(Boolean).join("\n");
   if (p.kind === "text") return `**${p.title}**\n\n${p.quote.split("\n").map((l) => `> ${l}`).join("\n")}`;
   return "";
 }

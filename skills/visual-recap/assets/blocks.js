@@ -2,12 +2,9 @@
 
 /** Enters the code walk of a block at a step, or moves the step when already there. */
 function zoomTo(id, step) { setStep(id, step); if (nav.get().zoom !== id) go({ zoom: id }); }
-const sideKey = (id) => `${id}:side`;
-const useSide = (b) => (useStep(sideKey(b.id)) ? "base" : "head");
 
 /** Step bar under a visual: play, previous, next, labelled dots, the caption. */
-function Player({ id, steps, i }) {
-  const [playing, setPlaying] = useState(false);
+function Player({ id, steps, i, playing, setPlaying }) {
   const last = steps.length - 1;
   useEffect(() => {
     if (!playing) return;
@@ -48,17 +45,19 @@ function pick(block, { node, edge }) {
 function Visual({ block, zoomed = false }) {
   const side = useSide(block), steps = stepsOf(block, side);
   const i = Math.min(useStep(block.id), Math.max(0, steps.length - 1)), title = block.title ?? "Requirements";
-  const choose = (n) => { setStep(sideKey(block.id), n); setStep(block.id, 0); };
-  return html`<div class="visual">
+  const [playing, setPlaying] = useState(false);
+  const choose = (to) => { setSide(block.id, to); setStep(block.id, 0); };
+  // Playback stops when the reader starts to write. (Preact knows this event only in lower case.)
+  return html`<div class="visual" onfocusin=${(e) => { if (e.target.matches("textarea")) setPlaying(false); }}>
     <header><h3>${title}</h3>
       ${block.type === "call_stack_diff" && block.base?.length > 0 && block.head?.length > 0 && html`<span class="switch">
-        <button class=${side === "head" ? "on" : ""} aria-pressed=${side === "head"} onClick=${() => choose(0)}>AFTER</button><button class=${side === "base" ? "on" : ""} aria-pressed=${side === "base"} onClick=${() => choose(1)}>BEFORE</button></span>`}
+        <button class=${side === "head" ? "on" : ""} aria-pressed=${side === "head"} onClick=${() => choose("head")}>AFTER</button><button class=${side === "base" ? "on" : ""} aria-pressed=${side === "base"} onClick=${() => choose("base")}>BEFORE</button></span>`}
       ${!zoomed && steps.length > 0 && html`<button class="walk" onClick=${() => zoomTo(block.id, 0)}><${Icon} name="maximize-2" size=${12} /> Walk through code</button>`}
     </header>
     ${block.type === "diagram" && html`<${Diagram} block=${block} tall=${zoomed} onPick=${(part) => pick(block, part)} />`}
     ${block.type === "call_stack_diff" && html`<${CallStack} id=${block.id} frames=${block[side] ?? []} i=${i} />`}
     ${block.type === "requirements" && html`<${Requirements} block=${block} i=${i} />`}
-    ${steps.length > 0 && html`<${Player} id=${block.id} steps=${steps} i=${i} /><${StepNotes} block=${block.id} title=${title} steps=${steps} i=${i} />`}
+    ${steps.length > 0 && html`<${Player} id=${block.id} steps=${steps} i=${i} playing=${playing} setPlaying=${setPlaying} /><${StepNotes} block=${block.id} side=${side} title=${title} steps=${steps} i=${i} />`}
   </div>`;
 }
 
@@ -90,7 +89,6 @@ const Requirements = ({ block, i }) => html`<div class="requirements">
 </div>`;
 
 function Block({ block }) {
-  if (block.type === "section") return block.children.map((c) => html`<${Block} key=${c.id} block=${c} />`);
   if (block.type === "markdown") return html`<${Markdown} class="prose" text=${block.markdown} />`;
   if (block.type === "code_peek") return html`<${Excerpt} anchor=${block.source} caption=${block.caption} />`;
   return html`<${Visual} block=${block} />`;

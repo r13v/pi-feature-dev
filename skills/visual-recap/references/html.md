@@ -20,16 +20,17 @@ node <skill dir>/scripts/recap.mjs build recap.json <out.html>
 
 Pick the target:
 
-- The working tree, committed or not: no option. The base is the merge base
-  with the default branch. For a stacked branch, add `--base <parent>`. For
-  uncommitted work only, add `--base HEAD`. The script lists untracked files;
-  they are not in the diff until `git add -N <file>`.
+- The working tree, committed or not: no option. For a stacked branch, add
+  `--base <parent>`. For uncommitted work only, add `--base HEAD`. The script
+  lists untracked files; they are not in the diff until `git add -N <file>`.
 - Commits: `--base <rev> --head <rev>`. For one commit, use
-  `--base <sha>^ --head <sha>`. For a GitHub pull request, use the merge base
-  as the base.
+  `--base <sha>^ --head <sha>`. For a GitHub pull request, fetch both branches
+  and use `--base origin/<target> --head origin/<source>`.
 - A GitLab merge request: `--mr <URL or number>`, in a clone of its project,
   with `glab` signed in. Do not pass its branches as commits: the diff can
   then differ from the one in GitLab.
+
+The diff starts at the merge base with the base, or with the default branch.
 
 `start` writes the pinned `target`, `base`, and `head`, and prints the diff
 command. Do not edit these fields.

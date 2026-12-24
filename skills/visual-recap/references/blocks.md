@@ -23,8 +23,13 @@ Keep code names as they are, and `quote` and `prompts` verbatim.
 
 ## Pages
 
-Each top-level block is a `section`, and each section is a page. Use few,
-short pages, and leave out a page that adds nothing.
+Each top-level block is a `section`: `{title, children: [blocks]}`. A section
+is a page, so it cannot hold another section. Use few, short pages, and leave
+out a page that adds nothing.
+
+`build` adds an `id` to each block, and a `seq`. Keep an `id` with its block
+when you revise the recap: the comments of the reader point at it. Give a new
+block none.
 
 - **Overview**, always first: one to three sentences on what the change does
   and why. Then one `diagram` with steps: the parts, the calls between them,
@@ -52,7 +57,8 @@ for the old code. For a working tree, `head/` is the file on disk, so write
 references after the code settles.
 
 In `markdown`, link each name of real code:
-`[label](code:head/src/file.ts#L10-L24)`.
+`[label](code:head/src/file.ts#L10-L24)`. When the path has a space, write
+`[label](<code:head/my file.ts#L10-L24>)`.
 
 ## `diagram`
 
@@ -63,8 +69,8 @@ In `markdown`, link each name of real code:
   - `label`: a few words. `tag`: a second line, such as "Postgres".
   - `kind`: `person`, `service`, `component`, `database`, `queue`, or
     `external`.
-  - `body`: up to four short lines in the card, such as a function or a
-    table row.
+  - `body`: `[lines]`, up to four short lines in the card, such as a function
+    or a table row.
   - `source`: the reference where the part is defined.
   - `change`: `added`, `modified`, or `removed`. Leave it out for a part that
     the change only uses.
@@ -109,7 +115,6 @@ A frame is `{key, parentKey?, label, source, via?, boundary?}`:
 
 ## Other blocks
 
-- `section`: `{title, children: [blocks]}`.
 - `markdown`: `{markdown}`.
 - `code_peek`: `{source, caption?}`.
 - `requirements`: `{title?, items: [{quote, label, source}]}`. `quote` is the
