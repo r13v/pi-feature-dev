@@ -22,7 +22,7 @@ uses it.
 | `ste` | Writes clear technical text: strict ASD-STE100 for English, clarity mode for any language. |
 | `model-check` | Checks each reachable state of a small model of a flow and gives the shortest event path that breaks each rule. Plain Node, no Java. |
 | `team-search` | Runs one or more small decentralized teams of parallel workers in isolated checkouts on a task with an automated numeric verifier, sharing wins and failures on a flat forum with no manager. Plain Node. |
-| `visual-recap` | Makes an evidence-backed visual review aid for a plan or a change. |
+| `visual-recap` | Makes an evidence-backed visual review aid for a plan or a change, in the user's language. Inline by default. On request, also one self-contained interactive HTML file for a working tree, commits, or a GitLab merge request, with each diagram linked to its diff; a plain Node script checks the code references and fills a ready template. |
 
 ## Install
 

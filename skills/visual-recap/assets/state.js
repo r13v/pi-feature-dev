@@ -1,0 +1,111 @@
+// The recap's data and the page's state. These are plain scripts that share one scope, in the order recap.mjs lists them.
+const { html, render, useState, useEffect, useLayoutEffect, useMemo, useRef, useReducer } = htmPreact;
+
+/** {board, meta, files: {path: {t, s} | {error}}, prompts}: written by recap.mjs. */
+const DATA = JSON.parse(document.getElementById("recap-data").textContent);
+const BOARD = DATA.board;
+
+/** A value that components re-render on. */
+function store(value) {
+  const subs = new Set();
+  return {
+    get: () => value,
+    set(next) { value = next; [...subs].forEach((f) => f()); },
+    use() {
+      const [, tick] = useReducer((n) => n + 1, 0);
+      useLayoutEffect(() => { subs.add(tick); return () => subs.delete(tick); }, []);
+      return value;
+    },
+  };
+}
+
+// ---- where the reader is, in the URL hash: page and zoom are block ids, file is a path, at is an anchor
+const NAV_KEYS = ["page", "zoom", "file", "at"];
+const readNav = () => { const q = new URLSearchParams(location.hash.slice(1)); return Object.fromEntries(NAV_KEYS.map((k) => [k, q.get(k)])); };
+const nav = store(readNav());
+addEventListener("popstate", () => nav.set(readNav()));
+function go(change) {
+  const next = { ...nav.get(), ...change };
+  history.pushState(null, "", `#${new URLSearchParams(NAV_KEYS.filter((k) => next[k]).map((k) => [k, next[k]]))}`);
+  nav.set(next);
+}
+const openCode = (path, at = null) => go({ file: path, at });
+
+// ---- the current step of each stepped block, shared by the page and the code walk
+const stepAt = store({});
+const setStep = (id, i) => stepAt.set({ ...stepAt.get(), [id]: i });
+const useStep = (id) => stepAt.use()[id] ?? 0;
+
+/** Every stepped visual walks through code the same way: [{label, caption, code: [anchors]}]. */
+function stepsOf(b, side) {
+  if (b.type === "diagram")
+    return b.steps?.length ? b.steps.map((s) => ({ label: s.label, caption: s.caption, code: s.code ?? [] }))
+      : b.nodes.filter((n) => n.source).map((n) => ({ label: n.label, caption: n.label, code: [n.source] }));
+  if (b.type === "call_stack_diff")
+    return (b[side] ?? []).map((f) => ({ label: f.label.replace(/\(.*$/, ""), caption: f.via?.reason ? `${f.label} → ${f.via.reason}` : f.label, code: [f.source] }));
+  return b.items.map((it) => ({ label: it.label.replace(/\(.*$/, ""), caption: `“${it.quote}”`, code: [it.source] }));
+}
+const findBlock = (blocks, id) => { for (const b of blocks) { const f = b.id === id ? b : findBlock(b.children ?? [], id); if (f) return f; } };
+
+// ---- code
+function parseAnchor(a) {
+  const m = /^(head|base)\/(.+?)(?:#L(\d+)(?:-L(\d+))?)?$/.exec(a);
+  return m && { side: m[1], path: m[2], start: m[3] ? +m[3] : null, end: +(m[4] ?? m[3] ?? 0) || null };
+}
+const memo = (f) => { const seen = new Map(); return (k) => (seen.has(k) || seen.set(k, f(k)), seen.get(k)); };
+/** A file's diff rows, [{t: " " | "+" | "-", o: old line, n: new line, s: text}], or an Error. */
+const rowsOf = memo((path) => {
+  const f = DATA.files[path];
+  if (!f || f.error) return new Error(f?.error ?? "Not included in this file.");
+  let o = 0, n = 0;
+  return f.s.map((s, i) => ({ t: f.t[i], o: f.t[i] === "+" ? null : ++o, n: f.t[i] === "-" ? null : ++n, s }));
+});
+/** The rows of an anchor, as [from, to]; deletions right after it belong to it. */
+function spanOf(rows, a) {
+  if (!a.start) return [0, rows.length - 1];
+  const key = a.side === "head" ? "n" : "o";
+  const from = rows.findIndex((r) => r[key] === a.start);
+  let to = rows.findLastIndex((r) => r[key] === a.end);
+  while (rows[to + 1] && rows[to + 1][key] == null) to++;
+  return [from, to];
+}
+const count = (rows, t) => rows.filter((r) => r.t === t).length;
+
+// ---- review comments, kept in this browser and copied out as Markdown
+// {id, body, place}, where place is one of
+//   {kind: "line", path, side, line, text}   {kind: "step", block, title, step, label, code}
+//   {kind: "text", page, title, quote}       {kind: "all"}
+const NOTES_KEY = `recap:notes:${BOARD.id}:${BOARD.head}`;
+const notes = store(JSON.parse(localStorage.getItem(NOTES_KEY) ?? "[]"));
+function saveNotes(list) {
+  localStorage.setItem(NOTES_KEY, JSON.stringify(list)); // first: when storage fails, the save must fail
+  notes.set(list);
+}
+const addNote = (place, body) => saveNotes([...notes.get(), { id: `${Date.now()}-${Math.random()}`, body, place }]);
+const editNote = (id, body) => saveNotes(notes.get().map((n) => (n.id === id ? { ...n, body } : n)));
+const deleteNote = (id) => saveNotes(notes.get().filter((n) => n.id !== id));
+const lineText = (path, side, line) => { const rows = rowsOf(path); return rows instanceof Error ? undefined : rows.find((r) => (side === "head" ? r.n : r.o) === line)?.s; };
+/** The line a comment was left on is no longer the same: the working tree moved on. */
+const outdated = (p) => p.kind === "line" && lineText(p.path, p.side, p.line) !== p.text;
+
+const fence = (text) => { const f = "`".repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map((m) => m[0].length + 1))); return `${f}\n${text}\n${f}`; };
+function codeLink({ side, path, start, end }) {
+  const lines = start ? (end && end !== start ? `${start}-${end}` : `${start}`) : "";
+  const label = `\`${path}${lines && `:${lines}`}${side === "base" ? " (base)" : ""}\``;
+  if (BOARD.target.kind !== "mergeRequest") return label;
+  const project = BOARD.target.mergeRequest.split("/-/")[0];
+  return `[${label}](${project}/-/blob/${side === "base" ? BOARD.base : BOARD.head}/${path.split("/").map(encodeURIComponent).join("/")}${lines && `#L${lines}`})`;
+}
+function placeMarkdown(p) {
+  if (p.kind === "line") return `**${codeLink({ side: p.side, path: p.path, start: p.line })}**${p.text?.trim() ? `\n\n${fence(p.text.trim())}` : ""}`;
+  if (p.kind === "step") return [`**${p.title} → ${p.step}. ${p.label}**`, p.code.map((a) => codeLink(parseAnchor(a))).join(", ")].filter(Boolean).join("\n");
+  if (p.kind === "text") return `**${p.title}**\n\n${p.quote.split("\n").map((l) => `> ${l}`).join("\n")}`;
+  return "";
+}
+const noteMarkdown = (n) => [placeMarkdown(n.place), n.body].filter(Boolean).join("\n\n");
+const REVISION = BOARD.target.kind === "mergeRequest" ? `!${BOARD.target.iid} · ${BOARD.head.slice(0, 7)}`
+  : `${BOARD.base.slice(0, 7)}..${BOARD.target.kind === "worktree" ? "worktree" : BOARD.head.slice(0, 7)}`;
+const notesMarkdown = (list) => `**${BOARD.title}** (${REVISION})\n\n${list.map((n, i) => {
+  const mark = `${i + 1}. `;
+  return `---\n\n${mark}${noteMarkdown(n).replace(/\n(?=.)/g, `\n${" ".repeat(mark.length)}`)}`;
+}).join("\n\n")}\n`;

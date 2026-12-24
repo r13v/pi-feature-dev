@@ -1,6 +1,6 @@
 ---
 name: visual-recap
-description: Create an evidence-backed visual explanation of a plan or completed change when relationships, impact, or before/after behavior need a review aid.
+description: Create an evidence-backed visual explanation of a plan or completed change when relationships, impact, or before/after behavior need a review aid. Shows it inline, or as one self-contained interactive HTML file when the user asks for HTML, a page, a whiteboard, or a walkthrough of a branch, commits, or a merge request.
 ---
 
 # Visual Recap
@@ -28,6 +28,19 @@ not replace them.
 Use the requested mode. If unspecified and both plan and implementation exist,
 use Recap. Add a plan-versus-actual view only when the difference matters to the
 review.
+
+## Choose the Output
+
+- **Inline**, the default: Markdown with Mermaid, in the conversation.
+- **HTML**, when the user asks for a file, a page, or a walkthrough: one
+  interactive file that links each visual to its diff. Follow
+  `references/html.md`, and also give the inline summary. When the user did
+  not ask, but the change moves a request through several parts of the code,
+  offer the HTML in one line after the inline recap.
+
+Write each text in the user's language: titles, labels, captions, and prose.
+Keep code names, commands, and quotes as they are. The buttons of the HTML
+page stay in English.
 
 ## Ground the Recap
 
@@ -157,7 +170,8 @@ Add a change flow, before-and-after view, plan-versus-actual view, or open
 decisions only when it reduces review effort.
 
 Keep the overview on one screen when possible and the whole recap well under
-about 120 lines. Put supporting detail behind expansion or below the overview.
+about 120 lines. For HTML, these limits apply to the inline summary. Put
+supporting detail behind expansion or below the overview.
 In a Markdown `<details>` block, leave a blank line after `<summary>` and around
 every fenced block so the content renders. Use direct labels. Do not rely on
 color alone. In Mermaid, you may style nodes by change shape, but keep the shape
@@ -170,9 +184,9 @@ document, change request, or other artifact only when the user asks or the
 current workflow defines that destination.
 
 When a recap already exists, revise it instead of adding a conflicting copy.
-Preserve unrelated content. When saving to a persistent destination, wrap the
-recap in `<!-- visual-recap:start -->` and `<!-- visual-recap:end -->` markers
-and replace only the content between them.
+Preserve unrelated content. When saving Markdown to a persistent destination,
+wrap the recap in `<!-- visual-recap:start -->` and
+`<!-- visual-recap:end -->` markers and replace only the content between them.
 
 Before delivery, confirm that the recap tells the reviewer what to inspect first
 and why. If the visual does not reduce review effort, simplify it.
