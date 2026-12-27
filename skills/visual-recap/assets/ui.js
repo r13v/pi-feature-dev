@@ -74,11 +74,23 @@ function Composer({ draft, onSend, onDone, onCancel, initial = "", placeholder, 
   </div>`;
 }
 
-/** Copies when clicked; says so, or says why not. */
+/** Not navigator.clipboard: a viewer that shows the page in a frame blocks it. */
+function copyText(text) {
+  const box = document.createElement("textarea"), before = document.activeElement;
+  box.value = text;
+  box.style.cssText = "position: fixed; top: 0; opacity: 0";
+  document.body.append(box);
+  box.select();
+  const copied = document.execCommand("copy");
+  box.remove();
+  before?.focus({ preventScroll: true });
+  return copied;
+}
+/** Copies when clicked, and says whether it did. */
 function CopyButton({ text, label = "Copy", class: c }) {
   const [done, setDone] = useState(null);
   useEffect(() => { if (done) { const t = setTimeout(() => setDone(null), 2000); return () => clearTimeout(t); } }, [done]);
-  const copy = () => navigator.clipboard.writeText(text()).then(() => setDone("Copied"), (e) => setDone(`Not copied: ${e.message}`));
+  const copy = () => setDone(copyText(text()) ? "Copied" : "Not copied");
   return html`<button class=${c} onClick=${copy}><${Icon} name=${done === "Copied" ? "check" : "copy"} size=${12} /> ${done ?? label}</button>`;
 }
 

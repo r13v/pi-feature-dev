@@ -1,7 +1,8 @@
 # Blocks of an HTML recap
 
-The reader is a senior engineer who reviews the change. Each visual links to
-the code under it, and a click on it opens the diff.
+The reader is a senior engineer who reviews the change, or who wants to know how
+the code works. Each visual links to the code under it, and a click on it opens
+that code.
 
 Write `title`, `label`, `caption`, `reason`, and prose in the user's language.
 Keep code names as they are, and `quote` and `prompts` verbatim.
@@ -50,6 +51,19 @@ block none.
 Put at most three sentences of `markdown` before a visual. When a visual shows
 it, delete the prose.
 
+### Pages of an overview
+
+With `--overview`, there is no change, so the pages are:
+
+- **Overview**, always first: one to three sentences on what the code is for.
+  Then one `diagram` with an `example`, steps, and a `payload` on each move that
+  carries data. Below it, one `markdown` block with where to start reading, the
+  invariants that are easy to break, and the gaps.
+- **One page for each main flow** that the first diagram cannot show in full: a
+  `call_stack_diff` with `head` only, and a `code_peek` for the mechanism.
+
+`build` refuses `base/` references, `base` frames, and `change`.
+
 ## Code references
 
 A reference is `head/<path>#L<a>-L<b>` for the new code, or `base/<path>#L...`
@@ -62,11 +76,19 @@ In `markdown`, link each name of real code:
 
 ## `diagram`
 
-`{title, direction?: "right"|"down", groups?, nodes, edges?, steps?}`
+`{title, example?, direction?: "right"|"down", groups?, nodes, edges?, steps?}`
 
-- `nodes`: `[{id, label, tag?, kind?, body?, source?, change?}]`, 12 or
+- `example`: `{input, note?, source?}`, the one input that the steps follow. It
+  shows above the drawing. `input` is short, such as `POST /loans, book 812`.
+  `note` says in one sentence what makes this case interesting, and that it is
+  made up when it is. `source` is the test or fixture that it comes from.
+
+- `nodes`: `[{id, label, about?, tag?, kind?, body?, source?, change?}]`, 12 or
   fewer.
-  - `label`: a few words. `tag`: a second line, such as "Postgres".
+  - `label`: a few words. `tag`: a short note beside it, such as "Postgres".
+  - `about`: what the part does, in 10 words or fewer, such as "Decides who can
+    borrow what". It shows on the card. Give one to each part, and do not
+    repeat the label or a file name.
   - `kind`: `person`, `service`, `component`, `database`, `queue`, or
     `external`.
   - `body`: `[lines]`, up to four short lines in the card, such as a function
@@ -84,15 +106,18 @@ In `markdown`, link each name of real code:
 - `steps`: `[{label, caption, moves?, focus?, code?}]`, two to eight steps of
   one request.
   - `label`: one short word for the step bar. `caption`: one sentence.
-  - `moves`: `[{from, to, label?, failed?}]`, along an edge. Against the
-    direction of the edge, a move is a reply. Set `failed` for a refused or
-    failed call.
+  - `moves`: `[{from, to, label?, failed?, payload?}]`, along an edge. Against
+    the direction of the edge, a move is a reply. Set `failed` for a refused or
+    failed call. `payload` is the data that travels, as text or as JSON: the
+    format from the code, cut to the fields that matter, with no secret and no
+    data of a real person. It shows under the caption.
   - `focus`: `[ids]`, for a step that moves nothing.
   - `code`: `[references]`. The code view follows the steps, so give code to
     each step.
 
-A click on a node or an edge opens the step whose `code` overlaps its
-`source`, or else the file at that place.
+A click on a node shows its `about`, the parts before and after it, its steps,
+and the code of its `source`. A click on an edge opens the step whose `code`
+overlaps its `source`, or else the file at that place.
 
 The layout is automatic. Do not write positions. `direction` is a preference:
 the page uses the other direction when the diagram is much larger that way.

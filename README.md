@@ -22,7 +22,7 @@ uses it.
 | `ste` | Writes clear technical text: strict ASD-STE100 for English, clarity mode for any language. |
 | `model-check` | Checks each reachable state of a small model of a flow and gives the shortest event path that breaks each rule. Plain Node, no Java. |
 | `team-search` | Runs one or more small decentralized teams of parallel workers in isolated checkouts on a task with an automated numeric verifier, sharing wins and failures on a flat forum with no manager. Plain Node. |
-| `visual-recap` | Makes an evidence-backed visual review aid for a plan or a change, in the user's language. Inline by default. On request, also one self-contained interactive HTML file for a working tree, commits, or a GitLab merge request, with each diagram linked to its diff; a plain Node script checks the code references and fills a ready template. |
+| `visual-recap` | Makes an evidence-backed visual review aid for a plan or a change, or an overview of how existing code works, in the user's language. Inline by default. On request, also one self-contained interactive HTML file for a working tree, commits, a GitLab merge request, or the code at one commit, with each diagram linked to its diff or code; a plain Node script checks the code references and fills a ready template. |
 
 ## Install
 
@@ -42,6 +42,8 @@ pi -e ~/Projects/pi-feature-dev        # for one run only
 /skill:feature-dev docs/backlog/export-ignores-time-zone.md
 /skill:deslop audit the current branch for test, verification, and fallback bloat.
 /skill:backlog Add: the CSV export ignores the account time zone.
+/skill:visual-recap Show what this branch changes, as an HTML page.
+/skill:visual-recap How does the checkout work? Make an HTML overview.
 /skill:ste Rewrite this error message so another agent can parse it reliably.
 ```
 
@@ -79,6 +81,8 @@ skills (`elevate`, `backlog`, `visual-recap`, `ste`, `model-check`,
 - [Felix Rieseberg, How to Be More Ambitious](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/)
 - [kentcdodds/kcd-skills visual-recap](https://github.com/kentcdodds/kcd-skills/tree/main/skills/visual-recap),
   MIT License, Copyright (c) 2026 Kent C. Dodds
+- [papapitufo/atlas](https://github.com/papapitufo/atlas), ideas for the overview
+  mode of `visual-recap`
 - [backnotprop/pstack statechart](https://github.com/backnotprop/pstack/tree/main/skills/statechart),
   MIT License, Copyright (c) 2026 Lauren Tan
 - [t3dotgg/tstack catch-up](https://github.com/t3dotgg/tstack/tree/main/skills/catch-up),

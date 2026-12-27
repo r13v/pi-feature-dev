@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
   symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { runInNewContext } from "node:vm";
 
 const SCRIPT = join(import.meta.dirname,
@@ -138,6 +138,10 @@ test("build rejects each value that the page cannot show", (t) => {
     [{ type: "requirements", items: [null] }, /items must be a list of objects/],
     [diagram({ nodes: [{ ...node, body: "x" }] }), /node 1: body must be a list/],
     [diagram({ nodes: [node, node] }), /duplicate node id/],
+    [diagram({ nodes: [{ ...node, about: ["x"] }] }), /node 1: about must be a string/],
+    [diagram({ example: "x" }), /example must be an object/],
+    [diagram({ example: { note: "x" } }), /example needs input/],
+    [diagram({ example: { input: "x", source: "head/none.js#L1" } }), /not a tracked file/],
     [diagram({ groups: [{ label: "G", nodes: ["z"] }] }), /unknown node "z"/],
     [diagram({ direction: "left" }), /direction must be one of/],
     [step({ code: source }), /step 1: code must be a list/],
@@ -145,6 +149,8 @@ test("build rejects each value that the page cannot show", (t) => {
     [step({ focus: "a" }), /step 1: focus must be a list/],
     [step({ moves: [{ from: "a", to: "a" }] }), /has no edge/],
     [step({ moves: [{ from: "a" }] }), /step 1 move 1 needs to/],
+    [step({ moves: [{ from: "a", to: "a", payload: 5 }] }), /move 1: payload must be a text/],
+    [step({ moves: [{ from: "a", to: "a", payload: " " }] }), /move 1: payload must be a text/],
     [calls({}), /needs frames/],
     [calls({ head: [{ label: 1, source }] }), /head frame 1: label must be a string/],
     [calls({ head: [{ label: "f", source, via: {} }] }), /via needs reason/],
@@ -297,6 +303,75 @@ test("a path that is a file on one side and a folder on the other", (t) => {
   assert.deepEqual(files["[a]/x"], { t: "+", s: ["new"] });
   assert.deepEqual(files.folder, { t: "+", s: ["file"] });
   assert.equal(files.sub.t, "-+");
+});
+
+test("an overview explains one commit, with no change", (t) => {
+  const { git, file, run, write, page, read } = setup(t);
+  const head = () => git("rev-parse", "HEAD").toString().trim();
+  for (const more of [["--base", "HEAD"], ["--mr", "1"]])
+    assert.match(run("start", file, "--overview", ...more).stderr, /takes only --head/);
+  const started = run("start", file, "--overview");
+  assert.equal(started.status, 0, started.stderr);
+  assert.match(started.stdout, /not in the overview:\n M a\.js/);
+  const source = "head/a.js#L1";
+  const nodes = [{ id: "a", label: "A", source }, { id: "b", label: "B", source }];
+  const edges = [{ from: "a", to: "b", source }];
+  const moves = [{ from: "a", to: "b", payload: { id: 1 } }, { from: "b", to: "a", payload: "ok" }];
+  const diagram = { type: "diagram", title: "D", nodes, edges,
+    steps: [{ label: "S", caption: "C", moves, code: [source] }] };
+  write([diagram]);
+  const data = page();
+  // The committed text, and not the one on disk.
+  assert.deepEqual(data.files["a.js"], { t: " ", s: [OLD.trimEnd()] });
+  assert.deepEqual(data.meta.files, [{ path: "a.js", add: 0, del: 0 }]);
+  assert.deepEqual(data.board.blocks[0].children[0].steps[0].moves, moves);
+
+  write([{ type: "code_peek", source: "base/a.js#L1" },
+    { type: "call_stack_diff", title: "C", base: [{ label: "f", source }] },
+    { ...diagram, nodes: [{ ...nodes[0], change: "added", source: "head/a.js#L9" }, nodes[1]] },
+    { ...diagram, edges: [{ ...edges[0], change: "removed" }] }]);
+  const { stderr } = run("build", file);
+  assert.match(stderr, /5 problem/);
+  for (const message of [/only head\//, /no old path/, /node a: .*no change/, /out of range/, /edge a->b: .*no change/])
+    assert.match(stderr, message);
+
+  // Run again with no target, it follows the new commit.
+  const old = head();
+  git("commit", "-qam", "next");
+  assert.ok(run("start", file).stdout.includes(`diff ${old} ${head()}`));
+  assert.deepEqual([read().target.kind, read().base, read().head], ["overview", head(), head()]);
+  assert.equal(run("start", file, "--overview", "--head", "HEAD~1").status, 0);
+  assert.notEqual(read().head, head());
+});
+
+test("a diagram names each part that does not say what it does", (t) => {
+  const { file, run, write } = setup(t);
+  const source = "head/a.js#L1";
+  const diagram = (about) => ({ type: "diagram", title: "D",
+    example: { input: "POST /a", source },
+    nodes: [{ id: "a", label: "A", source, about }, { id: "p", label: "P", kind: "person" }] });
+  write([diagram()]);
+  assert.match(run("build", file).stdout, /no "about" on a\./);
+  write([diagram("Does it.")]);
+  const built = run("build", file);
+  assert.equal(built.status, 0, built.stderr);
+  assert.doesNotMatch(built.stdout, /warning/);
+});
+
+test("the repository has its own name in each layout", async (t) => {
+  const { repo, git } = setup(t);
+  const { repositoryName } = await import("../skills/visual-recap/scripts/change.mjs");
+  const at = (name) => join(repo, ".git", "layouts", name);
+  assert.equal(repositoryName(repo), basename(repo));
+  git("worktree", "add", "-q", at("any-name"));
+  assert.equal(repositoryName(at("any-name")), basename(repo));
+  for (const [store, name] of [["app/.bare", "app"], ["shop.git", "shop"]]) {
+    git("clone", "-q", "--bare", repo, at(store));
+    git("-C", at(store), "worktree", "add", "-q", "--detach", at(`${name}-tree`));
+    assert.equal(repositoryName(at(`${name}-tree`)), name);
+  }
+  git("clone", "-q", "--separate-git-dir", at("store"), repo, at("split"));
+  assert.equal(repositoryName(at("split")), "split");
 });
 
 test("prompts can be absent, and only a list is right", (t) => {

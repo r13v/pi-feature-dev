@@ -1,11 +1,12 @@
 # HTML recap
 
 One HTML file that opens without a server or a network. The reader steps
-through a diagram, and each part opens the diff behind it. You write the
-content as JSON. The script checks each code reference, takes the diffs from
-git, and fills a ready template. Never write HTML, layout, or pasted code.
+through a diagram, and each part opens the diff or the code behind it. You
+write the content as JSON. The script checks each code reference, takes the
+code from git, and fills a ready template. Never write HTML, layout, or pasted
+code.
 
-It needs a change in git, so use it for Recap mode, not for a plan.
+It needs code in git, so use it for Recap and Overview modes, not for a plan.
 
 ## Run
 
@@ -30,25 +31,29 @@ Pick the target:
 - A GitLab merge request: `--mr <URL or number>`, in a clone of its project,
   with `glab` signed in. Do not pass its branches as commits: the diff can
   then differ from the one in GitLab.
+- An overview, with no change: `--overview`. It explains the code at the last
+  commit, or at `--head <rev>`. `start` lists uncommitted files: they are not
+  in it, and the lines of a changed file on disk can differ. Read such a file
+  with the command that `start` prints.
 
 The diff starts at the merge base with the base, or with the default branch.
 
-`start` writes the pinned `target`, `base`, and `head`, and prints the diff
-command. Do not edit these fields.
+`start` writes the pinned `target`, `base`, and `head`, and prints the command
+that reads the code. Do not edit these fields.
 
 ## Write
 
 1. Read the diff with the command that `start` prints. If it is empty, correct
-   the target first.
-2. Read `blocks.md` in this folder, and fill `blocks` in `recap.json`. The
-   first page carries the outcome, the overall risk with its reason, the main
-   diagram, what to review first, and the gaps.
+   the target first. For an overview, read the code of the path instead.
+2. Read `blocks.md` in this folder, and fill `blocks` in `recap.json`. It
+   says what the first page carries.
 3. Run `build`. It lists each problem in one pass, such as a path that does
    not exist or lines outside the file. Correct them and run it again. Also
-   correct each warning about a diagram part with no code, where code exists.
-4. Read the recap again against the diff. Remove each claim that the code does
-   not show. A checked reference proves only that the lines exist, not that
-   they support the text.
+   correct each warning about a diagram part with no code, where code exists,
+   or with no `about`.
+4. Read the recap again against the diff or the code. Remove each claim
+   that the code does not show. A checked reference proves only that the lines
+   exist, not that they support the text.
 5. When you have a browser, headless included, open the file, look at each
    page, and click one diagram node.
 
@@ -58,9 +63,9 @@ stay. Then read what changed, update the blocks, and build again.
 ## Hand off
 
 Give the full path of the HTML file next to the inline summary. Tell the user
-that the file contains the full text of each changed file, so that they share
-it only with people who can read the repository. Do not upload or attach it
-unless the user asks.
+that the file contains the full text of each changed file and of each file that
+it points at, so that they share it only with people who can read the
+repository. Do not upload or attach it unless the user asks.
 
 Also tell the user that they can comment in the page: click a line number,
 select text, or use the comment button of a step or the Comments tab. "Copy N

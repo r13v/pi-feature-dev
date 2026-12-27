@@ -32,9 +32,10 @@ function CopyAll() {
 function NotesPanel() {
   const list = notes.use();
   return html`<div class="notes-panel">
-    <${Composer} draft="all" placeholder="Comment on the whole change…" onSend=${(body) => addNote({ kind: "all" }, body)} />
+    <${Composer} draft="all" placeholder=${`Comment on the whole ${OVERVIEW ? "overview" : "change"}…`} onSend=${(body) => addNote({ kind: "all" }, body)} />
+    ${!STORAGE && html`<p class="unsaved">This viewer cannot save comments. Copy them before you close the page, or open the file in a browser.</p>`}
     ${list.map((n) => html`<${NoteView} key=${n.id} note=${n} where />`)}
-    ${!list.length && html`<p class="dim">Click a line number in the code, select text on a page, or use the comment button of a step. Comments stay in this browser: copy them into a merge request or to your agent.</p>`}
+    ${!list.length && html`<p class="dim">Click a line number in the code, select text on a page, or use the comment button of a step. ${STORAGE && "Comments stay in this browser. "}Copy them into a merge request or to your agent.</p>`}
   </div>`;
 }
 

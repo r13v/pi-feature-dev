@@ -1,4 +1,5 @@
-// A code change in a git repo, and the blocks that explain it: resolves the target (worktree, commits, GitLab MR),
+// A code change in a git repo, or its code at one commit, and the blocks that explain it: resolves the target
+// (worktree, commits, GitLab MR, overview),
 // verifies code references ("anchors") against it, and cuts the diffs the UI shows.
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
@@ -10,6 +11,14 @@ import { createContext, runInContext } from "node:vm";
 export const git = (repo, args) =>
   execFileSync("git", ["-C", repo, "-c", "core.quotePath=false", "-c", "diff.suppressBlankEmpty=false", ...args],
     { encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] });
+
+/** The name of the repository. The folder of a linked worktree can have any name, so there it comes from the shared git folder. */
+export function repositoryName(repo) {
+  const [own, shared] = git(repo, ["rev-parse", "--git-dir", "--git-common-dir"]).trim().split("\n").map((p) => path.resolve(repo, p));
+  if (own === shared) return path.basename(repo);
+  const name = path.basename(shared); // "app/.git" and "app/.bare", or "app.git"
+  return name.startsWith(".") ? path.basename(path.dirname(shared)) : name.replace(/\.git$/, "");
+}
 
 function sha(repo, rev) {
   try {
@@ -97,11 +106,13 @@ function resolveMr(repo, ref) {
  * - {kind:"commits", base?, head?}   fixed commits (head default HEAD)
  * - {kind:"worktree", base?}         the checkout as it is, uncommitted work included
  * - {kind:"mergeRequest", mergeRequest: URL | number}   a GitLab MR, pinned at its diff_refs
+ * - {kind:"overview", head?}         the code at one commit (default HEAD), with no change: base is the head
  * The diff starts where the head left `base`, so later commits on a parent branch stay out of it.
  */
 export function resolveTarget(repo, target = { kind: "worktree" }) {
   if (target.kind === "mergeRequest") return resolveMr(repo, target.mergeRequest);
   const head = sha(repo, target.head ?? "HEAD");
+  if (target.kind === "overview") return { target, head, base: head };
   // A base relative to HEAD is pinned: on the next run, HEAD is another commit.
   const from = /^(HEAD|@)(?![\w/-])/.test(target.base ?? "") ? sha(repo, target.base) : target.base;
   return { target: { ...target, base: from }, head, base: from ? mergeBase(repo, from, head) : defaultBase(repo, head) };
@@ -175,7 +186,7 @@ export function anchorsOf(block) {
   switch (block.type) {
     case "markdown": return codeLinks(block.markdown).anchors;
     case "code_peek": return [block.source];
-    case "diagram": return [...[...block.nodes, ...(block.edges ?? [])].map((x) => x.source).filter(Boolean), ...(block.steps ?? []).flatMap((s) => s.code ?? [])];
+    case "diagram": return [...(block.example?.source ? [block.example.source] : []), ...[...block.nodes, ...(block.edges ?? [])].map((x) => x.source).filter(Boolean), ...(block.steps ?? []).flatMap((s) => s.code ?? [])];
     case "call_stack_diff": return [...(block.base ?? []), ...(block.head ?? [])].map((f) => f.source);
     case "requirements": return block.items.map((i) => i.source);
   }
@@ -186,12 +197,13 @@ const FIELDS = {
   section: { title: "text!", children: "list!" },
   markdown: { markdown: "text!" },
   code_peek: { source: "text!", caption: "text" },
-  diagram: { title: "text!", direction: ["right", "down"], groups: "list", nodes: "list!", edges: "list", steps: "list" },
-  node: { id: "text!", label: "text!", tag: "text", kind: ["person", "service", "component", "database", "queue", "external"], body: "texts", source: "text", change: ["added", "modified", "removed"] },
+  diagram: { title: "text!", example: "object", direction: ["right", "down"], groups: "list", nodes: "list!", edges: "list", steps: "list" },
+  example: { input: "text!", note: "text", source: "text" },
+  node: { id: "text!", label: "text!", about: "text", tag: "text", kind: ["person", "service", "component", "database", "queue", "external"], body: "texts", source: "text", change: ["added", "modified", "removed"] },
   group: { label: "text!", tag: "text", color: ["sky", "teal", "green", "amber", "coral", "rose", "violet", "neutral"], nodes: "texts!" },
   edge: { from: "text!", to: "text!", label: "text", dashed: "flag", source: "text", change: ["added", "modified", "removed"] },
   step: { label: "text!", caption: "text!", moves: "list", focus: "texts", code: "texts" },
-  move: { from: "text!", to: "text!", label: "text", failed: "flag" },
+  move: { from: "text!", to: "text!", label: "text", failed: "flag", payload: "data" },
   call_stack_diff: { title: "text!", base: "list", head: "list" },
   frame: { key: "text", parentKey: "text", label: "text!", source: "text!", via: "object", boundary: "text" },
   via: { kind: ["call", "queue", "callback", "rpc"], reason: "text!" },
@@ -204,6 +216,7 @@ const IS = {
   text: [(v) => typeof v === "string", "a string"],
   flag: [(v) => typeof v === "boolean", "true or false"],
   object: [isObject, "an object"],
+  data: [(v) => (typeof v === "string" ? v.trim() !== "" : typeof v === "object"), "a text, an object, or a list"],
   texts: [(v) => Array.isArray(v) && v.every((x) => typeof x === "string"), "a list of strings"],
   list: [(v) => Array.isArray(v) && v.every(isObject), "a list of objects"],
 };
@@ -239,6 +252,7 @@ function badShape(b) {
     }
   }
   if (b.type === "diagram") {
+    if (b.example) bad.push(...badFields("example", b.example, "example"));
     each("node", b.nodes); each("group", b.groups); each("edge", b.edges); each("step", b.steps);
     (b.steps ?? []).forEach((s, i) => Array.isArray(s.moves) && each("move", s.moves.filter(isObject), `step ${i + 1} move`));
     if (!bad.length) bad.push(...badGraph(b));
@@ -268,11 +282,20 @@ function badGraph({ nodes, groups = [], edges = [], steps = [] }) {
   return bad;
 }
 
+/** What an overview cannot hold: it explains the code at one commit, so nothing has an old side. */
+function badOverview(b) {
+  const bad = anchorsOf(b).filter((a) => a.startsWith("base/")).map((a) => `Reference "${a}": an overview has only head/.`);
+  if (b.type === "call_stack_diff" && b.base?.length) bad.push("an overview has no old path: put the frames in head.");
+  if (b.type === "diagram") for (const x of [...b.nodes, ...(b.edges ?? [])]) if (x.change) bad.push(`${x.id ? `node ${x.id}` : `edge ${x.from}->${x.to}`}: an overview has no change.`);
+  return bad;
+}
+
 /** Everything wrong with a block, so a writer can fix it all in one pass. */
 function blockProblems(board, block) {
   const bad = badShape(block);
   if (bad.length || block.type === "section") return bad;
-  return anchorsOf(block).flatMap((a) => { try { verifyAnchor(board, a); return []; } catch (e) { return [e.message]; } });
+  if (board.target.kind === "overview") bad.push(...badOverview(block));
+  return [...bad, ...anchorsOf(block).flatMap((a) => { try { verifyAnchor(board, a); return []; } catch (e) { return [e.message]; } })];
 }
 /** The same for all pages. A page is a section, and only a page is. */
 export function problems(board) {
@@ -290,13 +313,17 @@ export function problems(board) {
   return bad;
 }
 
-/** Diagram parts that link no code: worth fixing, not fatal. */
+/** Diagram parts that link no code, or do not say what they do: worth fixing, not fatal. */
 export function warnings(block) {
   if (block.type !== "diagram") return [];
-  const nodes = block.nodes.filter((n) => !n.source && n.kind !== "person" && n.kind !== "external").length;
+  const own = block.nodes.filter((n) => n.kind !== "person" && n.kind !== "external");
+  const nodes = own.filter((n) => !n.source).length, silent = own.filter((n) => !n.about).map((n) => n.id);
   const edges = (block.edges ?? []).filter((e) => !e.source).length;
   const steps = (block.steps ?? []).filter((s) => !s.code?.length).length;
-  return nodes + edges + steps ? [`diagram "${block.title}": ${nodes} node(s), ${edges} edge(s), ${steps} step(s) link no code. Link every one you can.`] : [];
+  return [
+    ...(nodes + edges + steps ? [`diagram "${block.title}": ${nodes} node(s), ${edges} edge(s), ${steps} step(s) link no code. Link every one you can.`] : []),
+    ...(silent.length ? [`diagram "${block.title}": no "about" on ${silent.join(", ")}. Say what each part does.`] : []),
+  ];
 }
 
 // ---- diff views for the UI
