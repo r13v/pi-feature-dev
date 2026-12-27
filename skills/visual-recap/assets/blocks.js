@@ -29,16 +29,55 @@ function Player({ id, steps, i, playing, setPlaying }) {
 }
 
 const overlaps = (a, b) => a.side === b.side && a.path === b.path && (a.start ?? 1) <= (b.end ?? Infinity) && (b.start ?? 1) <= (a.end ?? Infinity);
-/** Where a click on a diagram part goes: the step that walks through its code, or else the file. With no code, its first step. */
-function pick(block, { node, edge }) {
-  const steps = block.steps ?? [], source = (node ?? edge).source;
+/** Where a click on an edge goes: the step that walks through its code, or else the file. With no code, its first step. */
+function followEdge(block, edge) {
+  const steps = block.steps ?? [], { from, to, source } = edge;
   if (source) {
     const k = steps.findIndex((s) => s.code?.some((c) => overlaps(parseAnchor(c), parseAnchor(source))));
     return k >= 0 ? zoomTo(block.id, k) : openCode(parseAnchor(source).path, source);
   }
-  const k = steps.findIndex((s) => (node ? s.focus?.includes(node.id) || s.moves?.some((m) => m.from === node.id || m.to === node.id)
-    : s.moves?.some((m) => (m.from === edge.from && m.to === edge.to) || (m.from === edge.to && m.to === edge.from))));
+  const k = steps.findIndex((s) => s.moves?.some((m) => (m.from === from && m.to === to) || (m.from === to && m.to === from)));
   if (k >= 0) zoomTo(block.id, k);
+}
+
+/** The input that a diagram follows. */
+const Example = ({ input, note, source }) => html`<div class="example">
+  <small>Example</small><b>${input}</b>
+  ${note && html`<p>${note}</p>`}
+  ${source && html`<button class="cut" onClick=${() => openCode(parseAnchor(source).path, source)}>${parseAnchor(source).path}</button>`}
+</div>`;
+
+/** The role of one part of a diagram: what it does, its neighbors, its steps, and its code. */
+function Part({ block, node, steps, onPick, onStep, onClose }) {
+  const root = useRef(), head = useRef();
+  useEffect(() => { root.current.focus({ preventScroll: true }); head.current.scrollIntoView({ block: "nearest" }); }, [node.id]);
+  const label = (id) => block.nodes.find((n) => n.id === id).label, edges = block.edges ?? [];
+  const links = (title, role, list, other) => list.length > 0 && html`<div class=${role}><small>${title}</small>
+    ${list.map((e, k) => html`<button key=${k} onClick=${() => onPick(e[other])}>${label(e[other])}${e.label && html`<i>${e.label}</i>`}</button>`)}</div>`;
+  const uses = (s, k) => {
+    const { moves = [], focus = [] } = block.steps?.[k] ?? {};
+    return focus.includes(node.id) || moves.some((m) => m.from === node.id || m.to === node.id) || (node.source && s.code.some((c) => overlaps(parseAnchor(c), parseAnchor(node.source))));
+  };
+  const mine = steps.map((s, k) => ({ s, k })).filter(({ s, k }) => uses(s, k));
+  return html`<section ref=${root} class="part" tabindex="-1" aria-label=${node.label}>
+    <header ref=${head}><b>${node.label}</b>${node.tag && html`<small>${node.tag}</small>`}<button aria-label="Close part" onClick=${onClose}><${Icon} name="x" /></button></header>
+    ${node.about && html`<p>${node.about}</p>`}
+    <div class="links">
+      ${links("Comes from", "from", edges.filter((e) => e.to === node.id), "from")}
+      ${links("Goes to", "to", edges.filter((e) => e.from === node.id), "to")}
+      ${mine.length > 0 && html`<div><small>Steps</small>${mine.map(({ s, k }) => html`<button key=${k} onClick=${() => onStep(k)}>${k + 1}. ${s.label}</button>`)}</div>`}
+    </div>
+    ${node.source && html`<${Excerpt} anchor=${node.source} context=${0} />`}
+  </section>`;
+}
+
+/** The data that travels in a step of a diagram. */
+function Payloads({ block, i }) {
+  const moves = (block.steps?.[i]?.moves ?? []).filter((m) => m.payload != null), name = (id) => block.nodes.find((n) => n.id === id).label;
+  return moves.length > 0 && html`<div class="payloads">${moves.map((m, k) => html`<figure key=${`${i}:${k}`}>
+    <figcaption>${name(m.from)} → ${name(m.to)}${m.label && html` · <b>${m.label}</b>`}</figcaption>
+    <pre tabindex="0">${typeof m.payload === "string" ? m.payload : JSON.stringify(m.payload, null, 2)}</pre>
+  </figure>`)}</div>`;
 }
 
 /** Stepped visuals share one frame: title, the drawing, the step bar. */
@@ -46,18 +85,29 @@ function Visual({ block, zoomed = false }) {
   const side = useSide(block), steps = stepsOf(block, side);
   const i = Math.min(useStep(block.id), Math.max(0, steps.length - 1)), title = block.title ?? "Requirements";
   const [playing, setPlaying] = useState(false);
+  const open = partAt.use(), picked = open?.block === block.id ? open.node : null;
+  const root = useRef(), last = useRef(null), part = picked && block.nodes.find((n) => n.id === picked);
+  const openPart = (node) => { setPlaying(false); partAt.set({ block: block.id, node }); };
+  useEffect(() => {
+    // The focus was in the panel that closed: give it back to the card.
+    if (!picked && last.current && document.activeElement === document.body) root.current.querySelector(`[data-node="${CSS.escape(last.current)}"]`).focus({ preventScroll: true });
+    last.current = picked;
+  }, [picked]);
+  useEffect(() => () => closePart(block.id), []);
   const choose = (to) => { setSide(block.id, to); setStep(block.id, 0); };
   // Playback stops when the reader starts to write. (Preact knows this event only in lower case.)
-  return html`<div class="visual" onfocusin=${(e) => { if (e.target.matches("textarea")) setPlaying(false); }}>
+  return html`<div ref=${root} class="visual" onfocusin=${(e) => { if (e.target.matches("textarea")) setPlaying(false); }}>
     <header><h3>${title}</h3>
       ${block.type === "call_stack_diff" && block.base?.length > 0 && block.head?.length > 0 && html`<span class="switch">
         <button class=${side === "head" ? "on" : ""} aria-pressed=${side === "head"} onClick=${() => choose("head")}>AFTER</button><button class=${side === "base" ? "on" : ""} aria-pressed=${side === "base"} onClick=${() => choose("base")}>BEFORE</button></span>`}
       ${!zoomed && steps.length > 0 && html`<button class="walk" onClick=${() => zoomTo(block.id, 0)}><${Icon} name="maximize-2" size=${12} /> Walk through code</button>`}
     </header>
-    ${block.type === "diagram" && html`<${Diagram} block=${block} tall=${zoomed} onPick=${(part) => pick(block, part)} />`}
+    ${block.example && html`<${Example} ...${block.example} />`}
+    ${block.type === "diagram" && html`<${Diagram} block=${block} tall=${zoomed} picked=${picked} onPick=${({ node, edge }) => { if (edge) followEdge(block, edge); else if (node.id === picked) closePart(block.id); else openPart(node.id); }} />`}
     ${block.type === "call_stack_diff" && html`<${CallStack} id=${block.id} frames=${block[side] ?? []} i=${i} />`}
     ${block.type === "requirements" && html`<${Requirements} block=${block} i=${i} />`}
-    ${steps.length > 0 && html`<${Player} id=${block.id} steps=${steps} i=${i} playing=${playing} setPlaying=${setPlaying} /><${StepNotes} block=${block.id} side=${side} title=${title} steps=${steps} i=${i} />`}
+    ${part && html`<${Part} block=${block} node=${part} steps=${steps} onPick=${openPart} onStep=${(k) => setStep(block.id, k)} onClose=${() => closePart(block.id)} />`}
+    ${!part && steps.length > 0 && html`<${Player} id=${block.id} steps=${steps} i=${i} playing=${playing} setPlaying=${setPlaying} />${block.type === "diagram" && html`<${Payloads} block=${block} i=${i} />`}<${StepNotes} block=${block.id} side=${side} title=${title} steps=${steps} i=${i} />`}
   </div>`;
 }
 

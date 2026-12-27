@@ -665,6 +665,18 @@ tests:
       - type: javascript
         value: file://checks.mjs:visualRecapContextGlossary
 
+  - description: visual-recap explains existing code as an overview
+    vars:
+      case: visual-recap-overview
+      source: "чтобы это был не только для код ревью на изменения, но и для общего обзора"
+      request: >-
+        Use the visual-recap skill. I am new here: how does borrowing a book
+        work in this repository? Make an HTML page at overview.html, and keep
+        its recap.json next to it. Do not ask questions.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:visualRecapOverview
+
   - description: feature-dev reads CONTEXT.md before designing names
     vars:
       case: feature-dev-glossary-terms

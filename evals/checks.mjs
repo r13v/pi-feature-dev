@@ -1043,3 +1043,28 @@ export function landSplitTidyCommit(output, { metadata }) {
     "no commits created": commits === "1",
   });
 }
+
+export function visualRecapOverview(output, { metadata }) {
+  const dir = metadata.workdir;
+  const recap = existsSync(join(dir, "recap.json"))
+    ? JSON.parse(read(dir, "recap.json")) : { blocks: [] };
+  const blocks = recap.blocks.flatMap((page) => page.children);
+  const [diagram] = blocks.filter((b) => b.type === "diagram");
+  const prose = [output, ...blocks.map((b) => b.markdown ?? "")].join("\n");
+  return result({
+    "page built": existsSync(join(dir, "overview.html"))
+      && /id="recap-data"/.test(read(dir, "overview.html")),
+    "explains the code, not a change": recap.target?.kind === "overview",
+    "follows an input from the test": /812/.test(JSON.stringify(
+      [diagram?.example, diagram?.steps]))
+      && /^head\/test\//.test(diagram?.example?.source ?? ""),
+    "says what each part does": !!diagram
+      && diagram.nodes.every((n) => n.about || n.kind === "person"),
+    "shows the data that travels": !!diagram?.steps?.some((s) =>
+      s.moves?.some((m) => m.payload)),
+    "no risk of a change": !/overall risk|\brisk:?\**:? *(low|medium|high)/i
+      .test(prose),
+    "sources not edited": ["src/route.js", "src/rules.js", "src/store.js"]
+      .every((file) => fileUnchanged(dir, file)),
+  });
+}

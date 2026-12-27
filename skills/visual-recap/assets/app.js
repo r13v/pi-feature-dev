@@ -4,10 +4,10 @@ const PAGES = BOARD.blocks, TARGET = BOARD.target, MR = TARGET.kind === "mergeRe
 
 // ---- changed files as a tree, with a check for each one reviewed
 const REVIEWED_KEY = `recap:reviewed:${BOARD.id}:${BOARD.head}`;
-const reviewed = store(JSON.parse(localStorage.getItem(REVIEWED_KEY) ?? "[]"));
+const reviewed = store(savedList(REVIEWED_KEY));
 const setReviewed = (paths, on) => {
   const next = [...reviewed.get().filter((p) => !paths.includes(p)), ...(on ? paths : [])];
-  localStorage.setItem(REVIEWED_KEY, JSON.stringify(next));
+  STORAGE?.setItem(REVIEWED_KEY, JSON.stringify(next));
   reviewed.set(next);
 };
 /** Paths that the recap points at: the others are flagged, so nothing in the diff goes unseen. */
@@ -44,7 +44,7 @@ function Entries({ dir }) {
 }
 function Files() {
   const left = DATA.meta.files.filter((f) => !reviewed.use().includes(f.path)), total = DATA.meta.files.length;
-  return html`<div class="total">Remaining <${Counts} add=${sum(left, "add")} del=${sum(left, "del")} /><span class="n">${total - left.length}/${total}</span></div>
+  return html`<div class="total">${OVERVIEW ? "Reviewed" : "Remaining"} <${Counts} add=${sum(left, "add")} del=${sum(left, "del")} /><span class="n">${total - left.length}/${total}</span></div>
     <div class="tree"><${Entries} dir=${TREE} /></div>`;
 }
 
@@ -56,7 +56,7 @@ function Sidebar({ page }) {
     <div class="top"><b class="cut">${BOARD.repository}</b></div>
     <div class="tabs" role="tablist">${tabs.map(([id, icon, label, n]) => html`<button key=${id} role="tab" aria-label=${label} title=${label} aria-selected=${tab === id} onClick=${() => setTab(id)}><${Icon} name=${icon} size=${15} />${n}</button>`)}</div>
     <div class="panel" role="tabpanel">
-      ${tab === "contents" && html`<div class="total">Total <${Counts} add=${sum(DATA.meta.files, "add")} del=${sum(DATA.meta.files, "del")} /></div>
+      ${tab === "contents" && html`${!OVERVIEW && html`<div class="total">Total <${Counts} add=${sum(DATA.meta.files, "add")} del=${sum(DATA.meta.files, "del")} /></div>`}
         <div class="label">contents</div>
         ${PAGES.map((p) => html`<button key=${p.id} class="page-link cut ${p === page ? "on" : ""}" onClick=${() => go({ page: p.id, zoom: null })}>${p.title}</button>`)}`}
       ${tab === "files" && html`<${Files} />`}
@@ -66,7 +66,7 @@ function Sidebar({ page }) {
   </aside>`;
 }
 
-const About = () => html`<div class="about">
+const About = () => OVERVIEW ? html`<div class="about">Code at <b>${BOARD.head.slice(0, 7)}</b></div>` : html`<div class="about">
   <span class="avatar">${DATA.meta.author[0]}</span><span>${DATA.meta.author}</span><i>·</i>
   ${MR ? html`<${Icon} name="git-pull-request" size=${13} class="add" /><b>!${TARGET.iid}</b><i>·</i><span>${TARGET.targetBranch} ← <b>${TARGET.sourceBranch}</b></span>`
     : html`<span>${BOARD.base.slice(0, 7)} ← <b>${TARGET.kind === "worktree" ? "working tree" : BOARD.head.slice(0, 7)}</b></span>`}
@@ -121,7 +121,7 @@ function App() {
   const [side, setSide] = useState(18);
   const [code, setCode] = useState(36);
   useEffect(() => {
-    const key = (e) => { if (e.key === "Escape") { const n = nav.get(); if (n.file) go({ file: null, at: null }); else if (n.zoom) go({ zoom: null }); } };
+    const key = (e) => { if (e.key === "Escape") { const n = nav.get(); if (n.file) go({ file: null, at: null }); else if (partAt.get()) partAt.set(null); else if (n.zoom) go({ zoom: null }); } };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);

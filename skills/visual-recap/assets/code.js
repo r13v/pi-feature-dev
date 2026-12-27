@@ -82,7 +82,7 @@ function Excerpt({ anchor, context = 2, caption, comments = true }) {
   const [from, to] = spanOf(rows, a), inside = rows.slice(from, to + 1);
   return html`<div class="excerpt">
     <button class="head" onClick=${() => openCode(a.path, anchor)}>
-      <span class="side ${a.side}">${a.side}</span><span class="cut">${a.path}${a.start ? `#L${a.start}-${a.end}` : ""}</span><${Counts} add=${count(inside, "+")} del=${count(inside, "-")} />
+      ${!OVERVIEW && html`<span class="side ${a.side}">${a.side}</span>`}<span class="cut">${a.path}${a.start ? `#L${a.start}-${a.end}` : ""}</span><${Counts} add=${count(inside, "+")} del=${count(inside, "-")} />
     </button>
     ${caption && html`<p class="caption">${caption}</p>`}
     <${Diff} path=${a.path} from=${Math.max(0, from - context)} to=${Math.min(rows.length - 1, to + context)} comments=${comments} />
@@ -94,7 +94,7 @@ function FileView({ path, at }) {
   const root = useRef(), rows = rowsOf(path), a = at && parseAnchor(at);
   useLayoutEffect(() => { root.current?.querySelector("tr.marked")?.scrollIntoView({ block: "center" }); }, [path, at]);
   if (rows instanceof Error) return html`<p class="error pad">${rows.message}</p>`;
-  return html`<div ref=${root}><${Diff} key=${path} path=${path} from=${0} to=${rows.length - 1} fold mark=${a?.start ? spanOf(rows, a) : null} /></div>`;
+  return html`<div ref=${root}><${Diff} key=${path} path=${path} from=${0} to=${rows.length - 1} fold=${!OVERVIEW} mark=${a?.start ? spanOf(rows, a) : null} /></div>`;
 }
 
 // ---- code references in prose: hover shows the lines, a click opens the file

@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// recap.mjs start <recap.json> [--repo dir] [--title text] [--mr url|number | --base rev [--head rev]]
+// recap.mjs start <recap.json> [--repo dir] [--title text] [--mr url|number | --base rev [--head rev] | --overview [--head rev]]
 // recap.mjs build <recap.json> [out.html]
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { anchorsOf, changedFiles, diffStat, fileRows, git,
-  parseAnchor, problems, resolveTarget, warnings } from "./change.mjs";
+  parseAnchor, problems, repositoryName, resolveTarget, warnings } from "./change.mjs";
 
 const USAGE = `usage:
   recap.mjs start <recap.json> [--repo dir] [--title text]
-                 [--mr url|number | --base rev [--head rev]]
+                 [--mr url|number | --base rev [--head rev] | --overview [--head rev]]
   recap.mjs build <recap.json> [out.html]`;
 const MAX_FILE = 1 << 20;
 const asset = (name) => readFileSync(new URL(`../assets/${name}`, import.meta.url), "utf8");
@@ -18,12 +18,14 @@ const asset = (name) => readFileSync(new URL(`../assets/${name}`, import.meta.ur
 const SCRIPTS = ["vendor/preact-htm.js", "vendor/dagre.js", "vendor/marked.js", "vendor/highlight.js",
   "state.js", "ui.js", "notes.js", "code.js", "diagram.js", "blocks.js", "app.js"];
 
-/** Pins the change that the board explains. Run again to follow new commits: the blocks stay. */
+/** Pins the change, or the commit, that the board explains. Run again to follow new commits: the blocks stay. */
 function start(file, o) {
   const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
   const repo = git(path.resolve(o.repo ?? old?.repositoryPath ?? "."), ["rev-parse", "--show-toplevel"]).trim();
   if (o.mr && (o.base || o.head)) throw new Error("--mr sets base and head itself.");
+  if (o.overview && (o.mr || o.base)) throw new Error("--overview explains one commit: it takes only --head.");
   const want = o.mr ? { kind: "mergeRequest", mergeRequest: o.mr }
+    : o.overview ? { kind: "overview", head: o.head }
     : o.head ? { kind: "commits", base: o.base, head: o.head }
     : o.base || !old ? { kind: "worktree", base: o.base }
     : old.target;
@@ -35,6 +37,12 @@ function start(file, o) {
   if (old?.prompts) board.prompts = old.prompts;
   if (old?.seq) board.seq = old.seq;
   writeFileSync(file, `${JSON.stringify(board, null, 2)}\n`);
+  if (target.kind === "overview") {
+    const dirty = git(repo, ["status", "--porcelain"]).trimEnd();
+    const since = old?.target.kind === "overview" && old.head !== head ? `\nChanged since the last run: git -C ${repo} diff ${old.head} ${head}` : "";
+    console.log(`${file}: overview at ${head}\nRead the code at this commit: git -C ${repo} show ${head}:<path>${since}${dirty && `\n\nUncommitted, not in the overview:\n${dirty}`}`);
+    return;
+  }
   const range = target.kind === "worktree" ? base : `${base} ${head}`;
   console.log(`${file}: ${target.kind}, base ${base}, head ${head}\nRead the change: git -C ${repo} diff ${range}\n\n${changedFiles(board) || "No changes: the target is wrong."}`);
 }
@@ -86,11 +94,13 @@ function build(file, out = file.replace(/\.json$/, "") + ".html") {
 
   const parts = board.blocks.flatMap((page) => page.children);
   const meta = diffStat(board), covered = [...new Set(parts.flatMap(anchorsOf).map((a) => parseAnchor(a).path))];
+  // An overview has no changed files: its list is the files that it points at.
+  if (board.target.kind === "overview") meta.files = covered.map((p) => ({ path: p, add: 0, del: 0 }));
   const paths = new Set([...meta.files.map((f) => f.path), ...covered]);
   const { prompts, seq, repositoryPath, ...rest } = board;
   const html = page(board.title, {
     // The reader needs the repository's name, not where it is on this machine.
-    board: { ...rest, repository: path.basename(repositoryPath) },
+    board: { ...rest, repository: repositoryName(repositoryPath) },
     meta, covered, prompts: prompts ?? [], files: Object.fromEntries([...paths].map((p) => [p, contents(board, p)])),
   });
   writeFileSync(out, html);
@@ -101,7 +111,7 @@ function build(file, out = file.replace(/\.json$/, "") + ".html") {
 try {
   const { values, positionals: [cmd, file, out] } = parseArgs({
     allowPositionals: true,
-    options: { repo: { type: "string" }, title: { type: "string" }, mr: { type: "string" }, base: { type: "string" }, head: { type: "string" } },
+    options: { repo: { type: "string" }, title: { type: "string" }, mr: { type: "string" }, base: { type: "string" }, head: { type: "string" }, overview: { type: "boolean" } },
   });
   if (!file || !["start", "build"].includes(cmd)) throw new Error(USAGE);
   cmd === "start" ? start(file, values) : build(file, out);

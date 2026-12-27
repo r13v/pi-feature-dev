@@ -1,0 +1,130 @@
+{
+  "id": "3253d10f",
+  "title": "How a member borrows a book",
+  "repositoryPath": "/repo",
+  "target": {
+    "kind": "overview"
+  },
+  "base": "a07e8b17863350d4ccb689dc05a49ec0b7d63d16",
+  "head": "a07e8b17863350d4ccb689dc05a49ec0b7d63d16",
+  "blocks": [
+    {
+      "type": "section",
+      "title": "Overview",
+      "children": [
+        {
+          "type": "markdown",
+          "markdown": "Lets a member borrow a book, unless a loan rule refuses it.",
+          "id": "b2"
+        },
+        {
+          "type": "diagram",
+          "title": "One refused loan",
+          "example": {
+            "input": "POST /loans, book 812",
+            "note": "Member 31 already has three open loans.",
+            "source": "head/test/loans.test.js#L6-L11"
+          },
+          "nodes": [
+            {
+              "id": "route",
+              "label": "Loan endpoint",
+              "about": "Turns a rule error into a 409",
+              "source": "head/src/route.js#L4-L11"
+            },
+            {
+              "id": "rules",
+              "label": "Loan rules",
+              "about": "Decides who can borrow what",
+              "source": "head/src/rules.js#L3-L8"
+            },
+            {
+              "id": "store",
+              "label": "Loans",
+              "kind": "database",
+              "about": "Holds open and returned loans",
+              "source": "head/src/store.js#L1-L12"
+            }
+          ],
+          "edges": [
+            {
+              "from": "route",
+              "to": "rules",
+              "label": "borrow",
+              "source": "head/src/route.js#L7"
+            },
+            {
+              "from": "rules",
+              "to": "store",
+              "label": "read",
+              "source": "head/src/rules.js#L4"
+            }
+          ],
+          "steps": [
+            {
+              "label": "Ask",
+              "caption": "The endpoint asks the rules for the loan.",
+              "code": [
+                "head/src/route.js#L4-L11"
+              ],
+              "moves": [
+                {
+                  "from": "route",
+                  "to": "rules",
+                  "payload": {
+                    "memberId": 31,
+                    "bookId": 812
+                  }
+                }
+              ]
+            },
+            {
+              "label": "Count",
+              "caption": "The rules count the open loans.",
+              "code": [
+                "head/src/rules.js#L3-L8"
+              ],
+              "moves": [
+                {
+                  "from": "rules",
+                  "to": "store",
+                  "payload": "memberId 31"
+                },
+                {
+                  "from": "store",
+                  "to": "rules",
+                  "payload": "3 open loans"
+                }
+              ]
+            },
+            {
+              "label": "Refuse",
+              "caption": "The rules refuse a fourth loan.",
+              "code": [
+                "head/src/route.js#L4-L11"
+              ],
+              "moves": [
+                {
+                  "from": "rules",
+                  "to": "route",
+                  "failed": true,
+                  "payload": {
+                    "error": "limit"
+                  }
+                }
+              ]
+            }
+          ],
+          "id": "b3"
+        },
+        {
+          "type": "markdown",
+          "markdown": "Start at [borrow()](code:head/src/rules.js#L3-L8). Keep the limit check before the write.",
+          "id": "b4"
+        }
+      ],
+      "id": "b1"
+    }
+  ],
+  "seq": 4
+}

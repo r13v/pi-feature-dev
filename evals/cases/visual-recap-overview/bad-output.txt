@@ -1,0 +1,1 @@
+I explained the loan code: route.js calls rules.js, which calls store.js. Overall risk: low.

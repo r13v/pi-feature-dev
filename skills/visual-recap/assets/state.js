@@ -4,6 +4,13 @@ const { html, render, useState, useEffect, useLayoutEffect, useMemo, useRef, use
 /** {board, meta, covered: [paths], files: {path: {t, s} | {error}}, prompts}: written by recap.mjs. */
 const DATA = JSON.parse(document.getElementById("recap-data").textContent);
 const BOARD = DATA.board;
+/** The page explains the code at one commit, and not a change. */
+const OVERVIEW = BOARD.target.kind === "overview";
+
+/** Null in a viewer that isolates the page, such as a sandboxed frame: reading the property throws there. */
+const STORAGE = (() => { try { return localStorage; } catch { return null; } })();
+/** A list kept in this browser; without storage, it lasts as long as the page. */
+const savedList = (key) => JSON.parse(STORAGE?.getItem(key) ?? "[]");
 
 /** A value that components re-render on. */
 function store(value) {
@@ -26,14 +33,19 @@ const nav = store(readNav());
 addEventListener("popstate", () => nav.set(readNav()));
 function go(change) {
   const next = { ...nav.get(), ...change };
-  history.pushState(null, "", `#${new URLSearchParams(NAV_KEYS.filter((k) => next[k]).map((k) => [k, next[k]]))}`);
+  // Not pushState: a page inside a frame's srcdoc may not call it.
+  location.hash = new URLSearchParams(NAV_KEYS.filter((k) => next[k]).map((k) => [k, next[k]]));
   nav.set(next);
 }
 const openCode = (path, at = null) => go({ file: path, at });
 
+// ---- the open part of a diagram, {block, node} or null: it takes the place of the step, so going to a step closes it
+const partAt = store(null);
+const closePart = (block) => { if (partAt.get()?.block === block) partAt.set(null); };
+
 // ---- the current step of each stepped block, shared by the page and the code walk
 const stepAt = store({});
-const setStep = (id, i) => stepAt.set({ ...stepAt.get(), [id]: i });
+const setStep = (id, i) => { closePart(id); stepAt.set({ ...stepAt.get(), [id]: i }); };
 const useStep = (id) => stepAt.use()[id] ?? 0;
 
 // ---- the shown side of a call stack: AFTER, unless there is only a BEFORE
@@ -89,9 +101,9 @@ const count = (rows, t) => rows.filter((r) => r.t === t).length;
 //   {kind: "line", path, side, line, text}   {kind: "step", block, side, title, step, label, code}
 //   {kind: "text", page, title, quote}       {kind: "all"}
 const NOTES_KEY = `recap:notes:${BOARD.id}:${BOARD.head}`;
-const notes = store(JSON.parse(localStorage.getItem(NOTES_KEY) ?? "[]"));
+const notes = store(savedList(NOTES_KEY));
 function saveNotes(list) {
-  localStorage.setItem(NOTES_KEY, JSON.stringify(list)); // first: when storage fails, the save must fail
+  STORAGE?.setItem(NOTES_KEY, JSON.stringify(list)); // first: when storage fails, the save must fail
   notes.set(list);
 }
 const addNote = (place, body) => saveNotes([...notes.get(), { id: `${Date.now()}-${Math.random()}`, body, place }]);
@@ -126,6 +138,7 @@ function placeMarkdown(p) {
 }
 const noteMarkdown = (n) => [placeMarkdown(n.place), n.body].filter(Boolean).join("\n\n");
 const REVISION = BOARD.target.kind === "mergeRequest" ? `!${BOARD.target.iid} · ${BOARD.head.slice(0, 7)}`
+  : OVERVIEW ? BOARD.head.slice(0, 7)
   : `${BOARD.base.slice(0, 7)}..${BOARD.target.kind === "worktree" ? "worktree" : BOARD.head.slice(0, 7)}`;
 const notesMarkdown = (list) => `**${BOARD.title}** (${REVISION})\n\n${list.map((n, i) => {
   const mark = `${i + 1}. `;

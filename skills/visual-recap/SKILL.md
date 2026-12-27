@@ -1,14 +1,14 @@
 ---
 name: visual-recap
-description: Create an evidence-backed visual explanation of a plan or completed change when relationships, impact, or before/after behavior need a review aid. Shows it inline, or as one self-contained interactive HTML file when the user asks for HTML, a page, a whiteboard, or a walkthrough of a branch, commits, or a merge request.
+description: Create an evidence-backed visual explanation of a plan, a completed change, or how existing code works, when relationships, impact, before/after behavior, or the path of a request need a visual aid. Use for a review aid, and for an overview of a feature, module, or repository. Shows it inline, or as one self-contained interactive HTML file when the user asks for HTML, a page, a whiteboard, or a walkthrough of a branch, commits, a merge request, or a feature.
 ---
 
 # Visual Recap
 
 Help a reviewer understand a non-trivial change and choose where to inspect
-first.
+first, or help an engineer understand code that they do not know.
 
-A useful recap answers these questions in less than one minute:
+A useful recap of a change answers these questions in less than one minute:
 
 - What outcome changes?
 - Which system parts and relationships are affected?
@@ -24,8 +24,11 @@ not replace them.
   open decisions, and unverified paths.
 - **Recap**: Show what the current change set does. Rebuild the recap from
   current evidence.
+- **Overview**: Show how existing code works, with no change to review. Follow
+  "Explain Existing Code" below.
 
-Use the requested mode. If unspecified and both plan and implementation exist,
+Use the requested mode. Use Overview when the user asks how something works,
+and not what changed. If unspecified and both plan and implementation exist,
 use Recap. Add a plan-versus-actual view only when the difference matters to the
 review.
 
@@ -33,10 +36,10 @@ review.
 
 - **Inline**, the default: Markdown with Mermaid, in the conversation.
 - **HTML**, when the user asks for a file, a page, or a walkthrough: one
-  interactive file that links each visual to its diff. Follow
+  interactive file that links each visual to its diff or code. Follow
   `references/html.md`, and also give the inline summary. When the user did
-  not ask, but the change moves a request through several parts of the code,
-  offer the HTML in one line after the inline recap.
+  not ask, but the change or the overview follows a request through several
+  parts of the code, offer the HTML in one line after the inline recap.
 
 Write each text in the user's language: titles, labels, captions, and prose.
 Keep code names, commands, and quotes as they are. The buttons of the HTML
@@ -111,6 +114,32 @@ risk. A small authentication or data edit is not automatically low risk. Name
 each invariant that the change touches, at every risk level. A health check or
 a login smoke test does not validate a behavior change.
 
+## Explain Existing Code
+
+In Overview mode, the reader wants to know how the code works. Leave out what
+only a change has: change shape, overall risk, review hotspots, and base and
+head versions. Instead, name the commit that you explain, and say when
+uncommitted code is part of it. The other sections of this skill still apply.
+
+1. Set the scope: one feature or module. For a whole repository, show only its
+   main parts and one request that crosses them, then offer an overview of a
+   part. Say what you left out.
+2. Name each part by what it does, such as "Loan rules", and not by its
+   folder. A part can take files from several folders. Add a line on what it
+   does, such as "who can borrow what".
+3. Follow one real input from its entry point, in the order that the code runs.
+   Take it from the user, or from the tests, fixtures, or seed data of the
+   repository, and say where it comes from. Do not take it from logs or
+   production data. When there is none, make one up and say so.
+4. For each step, show the data that travels, in the format that the code
+   uses, with the values of this input. Never include a secret or the data of
+   a real person.
+5. Read the code of each step. Do not infer a call from a name. Label what you
+   did not verify.
+
+Give the reader: what the code is for, the parts and the path between them,
+where to start reading, the invariants that are easy to break, and the gaps.
+
 ## Choose the Smallest Useful Visual
 
 Match the visual to the review question:
@@ -133,7 +162,8 @@ sees it happen, such as "the payment fails". Aim for about 20 arrows or fewer.
 First merge states that act the same, then leave out steps that the review
 question does not need, such as a reset that every state has. Keep each state
 of a risk path. Under the diagram, name the steps that it leaves out. In a
-sequence diagram, label each message with what the change does there.
+sequence diagram, label each message with what the change does there, or in
+Overview mode with the data that travels.
 
 Use Mermaid as the default portable diagram format. It is an output
 representation, not a required tool. Let the current **Host Agent** render it
@@ -150,12 +180,13 @@ clearly.
 Do not require or name a product-specific tool. Do not add a dependency,
 deployment, or standalone application only to render the recap.
 
-Always provide a concise inline summary. It must preserve the outcome, affected
-units, risk, review hotspots, and evidence links.
+Always provide a concise inline summary. For a plan or a change, it must
+preserve the outcome, affected units, risk, review hotspots, and evidence links.
 
 ## Compose the Result
 
-Include:
+For an overview, use the list in "Explain Existing Code". For a plan or a
+change, include:
 
 1. **Headline**: mode, scope, compared versions such as base and head revisions
    when available, outcome, overall risk, and the reason for that risk.
@@ -169,9 +200,9 @@ Include:
 Add a change flow, before-and-after view, plan-versus-actual view, or open
 decisions only when it reduces review effort.
 
-Keep the overview on one screen when possible and the whole recap well under
+Keep the top part on one screen when possible and the whole recap well under
 about 120 lines. For HTML, these limits apply to the inline summary. Put
-supporting detail behind expansion or below the overview.
+supporting detail behind expansion or below the top part.
 In a Markdown `<details>` block, leave a blank line after `<summary>` and around
 every fenced block so the content renders. Use direct labels. Do not rely on
 color alone. In Mermaid, you may style nodes by change shape, but keep the shape
@@ -189,4 +220,5 @@ wrap the recap in `<!-- visual-recap:start -->` and
 `<!-- visual-recap:end -->` markers and replace only the content between them.
 
 Before delivery, confirm that the recap tells the reviewer what to inspect first
-and why. If the visual does not reduce review effort, simplify it.
+and why, or that an overview tells the reader where to start. If the visual does
+not reduce that effort, simplify it.
