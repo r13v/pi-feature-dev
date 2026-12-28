@@ -1,0 +1,7 @@
+I need one decision before I build this.
+
+## Decide
+
+**1. How long should an export file stay on the disk?**
+- 7 days (recommended)
+- 24 hours

@@ -136,15 +136,21 @@ async function runAgy(dir, prompt, config) {
 }
 
 async function runClaude(dir, prompt, config) {
-  const args = ["-p", prompt, "--output-format", "json",
+  const args = ["-p", prompt, "--output-format", "stream-json", "--verbose",
     "--setting-sources", "project", "--strict-mcp-config",
     "--permission-mode", "bypassPermissions"];
   if (config.model) args.push("--model", config.model);
   if (config.effort) args.push("--effort", config.effort);
   const r = await spawnAsync("claude", args, { cwd: dir, timeout: 20 * 60_000 });
-  if (r.status !== 0) return { error: r.stderr || r.stdout || "claude failed" };
-  const json = JSON.parse(r.stdout);
-  return { output: json.result, cost: json.total_cost_usd };
+  writeFileSync(join(dir, ".git", "claude-events.jsonl"), r.stdout ?? "");
+  if (r.status !== 0) return { error: [r.error?.message, r.stderr, r.stdout]
+    .filter(Boolean).join("\n") || "claude failed" };
+  const last = r.stdout.trim().split("\n").map((line) => JSON.parse(line))
+    .findLast((event) => event.type === "result");
+  if (!last || last.is_error) {
+    return { error: last?.result || "claude returned no result" };
+  }
+  return { output: last.result, cost: last.total_cost_usd };
 }
 
 async function runCodex(dir, prompt, config) {
