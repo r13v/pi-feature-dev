@@ -1,0 +1,17 @@
+### Delete old export files
+
+**Problem:** Each export writes a CSV file, and nothing deletes it. The disk
+of the service fills up.
+
+**Task:** Delete export files after a set time.
+
+**Result:** Old files disappear, and a link works for a known period.
+
+Nothing deletes the export files now, so the disk use only grows.
+
+Your answer sets how long a manager can open the link from the email.
+
+How long should an export file stay on the disk?
+
+- **7 days (recommended):** covers a weekend, but uses more disk space.
+- **24 hours:** uses less disk space, but a Friday link is dead by Monday.

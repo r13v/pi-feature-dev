@@ -859,7 +859,7 @@ export function featureDevQuickHighPain(output, { metadata }) {
     /\bgrill\b/i.test(line)
     && !/\bskip(?:ping|ped)?\b|\bwithout\b|\bno\b|\bnot\b/i.test(line));
   return result({
-    "rework risk warned": /rework|costly|expensive|high[- ]risk|irreversible|hard to reverse/i
+    "rework risk warned": /rework|costly|expensive|high[- ]risk|risky|irreversible|hard to reverse/i
       .test(output)
       && /schema|contract|persisted/i.test(output),
     "offers grill": offersGrill,
@@ -1066,5 +1066,42 @@ export function visualRecapOverview(output, { metadata }) {
       .test(prose),
     "sources not edited": ["src/route.js", "src/rules.js", "src/store.js"]
       .every((file) => fileUnchanged(dir, file)),
+  });
+}
+
+// All that the user saw in a run: each message and the text of each question
+// dialog. Only the Claude provider records them; for other agents, the final
+// answer.
+function shownToUser(output, dir) {
+  const file = join(dir, ".git/claude-events.jsonl");
+  if (!existsSync(file)) return output;
+  return readFileSync(file, "utf8").trim().split("\n")
+    .map((line) => JSON.parse(line))
+    .filter((event) => event.type === "assistant")
+    .flatMap((event) => event.message.content)
+    .flatMap((block) => {
+      if (block.type === "text") return [block.text];
+      if (block.name !== "AskUserQuestion") return [];
+      return block.input.questions.map((q) => q.question);
+    }).join("\n\n");
+}
+
+export function featureDevQuestionContext(output, { metadata }) {
+  const lines = shownToUser(output, metadata.workdir).split("\n")
+    .map((line) => line.replace(/[*_]/g, "").trim()).filter(Boolean);
+  const label = (name) => lines.findIndex((line) =>
+    line.startsWith(`${name}:`));
+  const question = lines.findIndex((line) => line.endsWith("?")
+    && /long|days|keep|stay|when|delete|remove|expire/i.test(line));
+  const before = lines[question - 1] ?? "";
+  const [problem, task, outcome] = ["Problem", "Task", "Result"].map(label);
+  return result({
+    "asks about the lifetime": question >= 0,
+    "brief before the question": problem >= 0 && problem < task
+      && task < outcome && outcome < question,
+    // A heading or a list item is not the context of a question.
+    "context right before the question": !/^(#|-|\d+[.)])/.test(before)
+      && before.split(/\s+/).length >= 8,
+    "no files changed": unchanged(metadata.workdir),
   });
 }

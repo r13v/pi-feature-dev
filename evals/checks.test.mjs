@@ -136,3 +136,24 @@ test("feature-dev runtime self-test requires both happy-path and edge-case CLI r
   const r = checks.featureDevRuntimeSelfTest("", context);
   assert.equal(r.pass, true, r.reason);
 });
+
+test("feature-dev question context reads earlier messages and dialogs", (t) => {
+  const workdir = makeWorkdir("feature-dev-question-context", "working");
+  t.after(() => rmSync(workdir, { recursive: true }));
+  const context = { metadata: { workdir } };
+  const run = (question) => {
+    const content = [
+      { type: "text", text: "**Problem:** a\n\n**Task:** b\n\n**Result:** c" },
+      { type: "tool_use", name: "AskUserQuestion",
+        input: { questions: [{ question }] } },
+    ];
+    writeFileSync(join(workdir, ".git/claude-events.jsonl"),
+      JSON.stringify({ type: "assistant", message: { content } }));
+    return checks.featureDevQuestionContext("I wait for the answer.", context);
+  };
+  const ask = "How long should a file stay on the disk?";
+  assert.equal(run(ask).pass, false);
+  const r = run("Nothing deletes the files now, so the disk use only grows."
+    + `\n\n${ask}`);
+  assert.equal(r.pass, true, r.reason);
+});

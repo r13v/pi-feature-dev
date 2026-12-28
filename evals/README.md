@@ -1,7 +1,7 @@
 # Skill evals
 
-Each case runs one skill in a clean `agy` or `codex` session on a small
-fixture repository. Code checks the result. No LLM judges a case.
+Each case runs one skill in a clean `agy`, `codex`, or `claude` session on a
+small fixture repository. Code checks the result. No LLM judges a case.
 
 ## Run
 
@@ -13,14 +13,16 @@ npx promptfoo view
 
 - `agy@working` uses the skills in the working tree. `agy@main` uses
   the skills at `main`. To test a change, compare the two columns on the same
-  cases. Use the `codex@` providers for Codex.
-- Antigravity runs `gemini-4-neon-medium` and Codex runs `gpt-6.1-sol` at
-  medium effort. Change `model` in `promptfooconfig.yaml` for all providers at
-  once, so that the columns stay comparable.
+  cases. Use the `codex@` providers for Codex and the `claude@`
+  providers for Claude.
+- Antigravity runs `gemini-4-neon-medium`. Codex runs `gpt-6.1-sol` and
+  Claude runs `claude-opus-5-6`, both at medium effort. Change `model` in
+  `promptfooconfig.yaml` for all providers at once, so that the columns stay
+  comparable.
 - A run is slow and costs money. Run only the cases of the skills that a
   change touches: `--filter-pattern '<words of the descriptions>'`.
 - Run each case 3 times (`--repeat 3`). One run can pass or fail by chance.
-- A case costs about $0.1–0.2 per run on Claude. A `feature-dev` case that
+- A case costs about $0.2–0.4 per run on Claude. A `feature-dev` case that
   continues a run costs more.
 
 ## How a run is isolated
@@ -43,7 +45,10 @@ npx promptfoo view
 - Codex runs with `--ephemeral` and its own `CODEX_HOME`, which holds only a
   link to your `auth.json`. So it reads neither your `config.toml` nor your
   `~/.codex/AGENTS.md`.
-- Both use your normal login.
+- Claude runs with `--setting-sources project`, so it does not read your
+  user settings. Its events stay in `.git/claude-events.jsonl`, so a check
+  can read the messages before the final answer.
+- All three use your normal login.
 
 ## Add a case
 

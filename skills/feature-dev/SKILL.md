@@ -21,6 +21,39 @@ unless the user asks; when asked, run `land` after setting `status: finished`.
 
 Load each stage's skill when it runs. Talk in the user's language.
 
+## Keep the user oriented
+
+**Task brief.** Read the request and the relevant code. Then, before the first
+question or edit, send the user a brief in this layout, with labels in the
+user's language:
+
+```md
+### <Task in a few words>
+
+**Problem:** <what is wrong now, and for whom>
+
+**Task:** <what you will change, as you understand it>
+
+**Result:** <what will be different when the task is done>
+
+**Not sure:** <assumptions that can change the task; omit if none>
+```
+
+Write one or two short sentences for each label. Do not wait for confirmation.
+If an answer changes the task, send the changed lines.
+
+**Questions.** The user may see only the question dialog. Put the context in
+the question text itself, in this order, with a blank line between the parts:
+
+1. What happens now, and why a decision is necessary (1–2 short sentences).
+2. What depends on the answer (one sentence).
+3. The question, alone on the last line.
+
+Use plain text without Markdown in a dialog, because it may show the markup as
+is. Explain each new term or code name in plain words. Keep option labels to a
+few words. In each option description, state what the user gets and what it
+costs.
+
 ## Backlog items
 
 If the request is a backlog item (file path or ticket key), read it per

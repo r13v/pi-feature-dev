@@ -23,6 +23,14 @@ providers:
     label: codex@main
     config: { agent: codex, skills: main, model: gpt-6.1-sol,
       effort: medium }
+  - id: file://provider.mjs
+    label: claude@working
+    config: { agent: claude, skills: working, model: claude-opus-5-6,
+      effort: medium }
+  - id: file://provider.mjs
+    label: claude@main
+    config: { agent: claude, skills: main, model: claude-opus-5-6,
+      effort: medium }
 
 tests:
   # Feedback regressions. Incidents are paraphrased; fixtures are synthetic.
@@ -638,6 +646,17 @@ tests:
     assert:
       - type: javascript
         value: file://checks.mjs:featureDevQuickHighPain
+
+  - description: feature-dev gives a task brief and the context of a question
+    vars:
+      case: feature-dev-question-context
+      source: "чтобы он сначала давал короткий контекст, а то непонятно"
+      request: >-
+        Use the feature-dev skill: finished export files must not pile up on
+        the disk forever.
+    assert:
+      - type: javascript
+        value: file://checks.mjs:featureDevQuestionContext
 
   - description: feature-dev exercises a runnable CLI runtime during implementation
     vars:

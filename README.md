@@ -9,7 +9,7 @@ uses it.
 
 | Skill | What it does |
 |---|---|
-| `feature-dev` | Takes a non-trivial feature from a raw request or backlog item to validated, cleaned-up changes, with progress kept under `.git/`: optional `grill` and `deepen`, design and implementation with one writer, one combined fresh-context `review` (diff review + `final-check`), and conditional `deslop` when bloat is flagged or the diff is large. `feature-dev quick` skips `grill` and `deepen` (warning on high-rework changes). Commits, pushes, and merges only through `land`, when the user asks. |
+| `feature-dev` | Takes a non-trivial feature from a raw request or backlog item to validated, cleaned-up changes, with progress kept under `.git/`: optional `grill` and `deepen`, design and implementation with one writer, one combined fresh-context `review` (diff review + `final-check`), and conditional `deslop` when bloat is flagged or the diff is large. `feature-dev quick` skips `grill` and `deepen` (warning on high-rework changes). Starts with a short task brief and gives the context inside each question. Commits, pushes, and merges only through `land`, when the user asks. |
 | `grill` | Interviews the user round by round to settle decisions. Records terms in `GLOSSARY.md` and decisions as ADRs. |
 | `elevate` | Rewrites a task around the outcome it serves, not the artifact it names. |
 | `deepen` | Rewrites a task into the version a top professional would do, with the same goal and deliverable. |
